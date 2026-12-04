@@ -9,6 +9,13 @@ labels:
   - docs
   - format
 dependencies: []
+references:
+  - decision-26
+documentation:
+  - >-
+    /Users/flynn_macpro/githubs/dev-tools/source-header/backlog/decisions/decision-1
+    - 모든-소스-·-테스트-파일은-헤더-바로-아래에-왜-·-동작-·-확인-·-한계-4절을-둔다.md
+  - https://github.com/coralstay/source-header/blob/main/README.md
 ---
 
 ## Description
