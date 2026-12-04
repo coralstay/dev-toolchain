@@ -8,6 +8,11 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 제거 단계를 하나씩 돌리기 번거롭고, 실수로 돌리면 되돌리기 어려워 확인이 필요했다.
+# [동작] 입력: --dry-run · --yes 플래그 → 처리: 확인을 받고(--yes 면 건너뜀) 01~06 단계를 각자 별도 프로세스로 순서대로 실행 → 출력: 단계별 로그, 실패한 단계의
+#   종료 코드
+# [확인] spec/main_entrypoints_spec.sh 4개 · repo_override_spec.sh 5개(shellspec, sh · dash).
+# [한계] 단계 사이 상태는 파일로만 넘긴다.
 # Orchestrator: runs each teardown phase in its own process, in order.
 #
 # Flags:

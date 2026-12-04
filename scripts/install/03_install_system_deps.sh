@@ -8,6 +8,10 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] Python C 확장(ssl · sqlite · zlib 등) 빌드에 필요한 시스템 패키지가 없으면 런타임 설치가 중간에 깨졌다.
+# [동작] 입력: 없음 → 처리: lib.sh 의 LT_BUILD_DEPS 를 brew install(멱등) → 출력: 단계 로그와 종료 코드
+# [확인] spec/install_system_deps_spec.sh 2개(shellspec, sh · dash).
+# [한계] 선택한 언어와 상관없이 항상 깐다(작고 멱등이라 감수). Homebrew 전용이다.
 # System-level Homebrew packages needed to compile Python's C extensions
 # (ssl, sqlite, zlib, ...). Installed unconditionally since they're small
 # and brew install is idempotent regardless of which languages were

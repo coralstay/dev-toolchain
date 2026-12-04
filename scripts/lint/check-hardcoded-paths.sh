@@ -8,6 +8,12 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] lib.sh 헬퍼 대신 .asdf · /opt/homebrew · /usr/local 을 그대로 적은 코드가 실제 버그로 여러 번 돌아왔다(TASK-57 · 61 · 65 · 70,
+#   docs/hardcoded-paths-patterns.md). Intel 쪽 접두사를 빠뜨린 것도 있었다(TASK-148).
+# [동작] 입력: 파일 목록(없으면 진입점 · lib.sh · workspace.py · 단계 스크립트 전부) → 처리: 세 가지 패턴을 grep 하고 정의 위치 허용 목록은 뺌 → 출력: 걸린 줄과
+#   종료 코드(걸리면 1)
+# [확인] CI e2e-verify.yml lint 잡이 실행한다. 이 스크립트 자체의 shellspec 은 없다 — 미검증(이 스크립트의 오탐 · 미탐은 자동 테스트로 확인하지 않음).
+# [한계] grep 패턴이라 변수로 조립한 경로는 놓친다. 오탐은 정규식을 넓히지 말고 허용 목록에 한 줄을 더한다.
 # check-hardcoded-paths.sh (TASK-125.3, decision-7): grep-based detector for
 # the "hardcoded path/env-var instead of the shared lib.sh helper" regression
 # class documented in docs/hardcoded-paths-patterns.md (TASK-125.1),

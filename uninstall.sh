@@ -8,6 +8,10 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 설치한 것을 한 줄로 되돌릴 진입점이 필요했다. 제거는 asdf 로 깐 python 까지 지우므로 python 에 기대지 않는 sh 로 남긴다(decision-26).
+# [동작] 입력: curl | sh 실행 → 처리: 제거기를 내려받아 scripts/uninstall/main.sh 에 넘김 → 출력: 제거 단계 진행 로그와 main.sh 의 종료 코드
+# [확인] spec/entrypoints_spec.sh · main_entrypoints_spec.sh · repo_override_spec.sh(shellspec, sh · dash).
+# [한계] 얇은 진입점이다 — 무엇을 지우는지는 scripts/uninstall/ 단계가 정한다. 네트워크가 안 되면 시작하지 못한다.
 # langtoolchain — one-line uninstaller
 #
 #   curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 \

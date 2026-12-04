@@ -8,6 +8,10 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 설치 3단계에서 깐 빌드 의존 패키지를 제거 때 되돌려야 했다.
+# [동작] 입력: lib.sh 의 LT_BUILD_DEPS → 처리: 해당 Homebrew 패키지 제거 → 출력: 단계 로그와 종료 코드
+# [확인] spec/remove_system_deps_spec.sh 3개(shellspec, sh · dash).
+# [한계] 다른 도구가 같은 패키지에 기대고 있는지는 보지 않는다.
 # Removes the Homebrew build-dependency formulas (LT_BUILD_DEPS in lib.sh)
 # this tool installed for Python's C extensions — mirrors the install side's
 # 03_install_system_deps.sh.

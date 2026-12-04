@@ -8,6 +8,12 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 단계 스크립트마다 같은 경로 · 버전 · 셸 처리 코드를 따로 쓰다 하드코딩 경로 버그가 반복됐다(TASK-57 · 61 · 65 · 70).
+# [동작] 입력: 단계 스크립트가 source 함 → 처리: 부작용 없는 POSIX sh 함수(asdf 데이터 경로 · Homebrew 접두사 · rc 파일 · 범위 읽기 · 다운로드 · 타임아웃
+#   등)를 제공 → 출력: 함수 반환값 · stdout
+# [확인] spec/lib_spec.sh 146개(shellspec, sh · dash). 하드코딩 경로 회귀는 scripts/lint/check-hardcoded-paths.sh 가 CI 에서
+#   본다.
+# [한계] 2,202줄로 커서 py 전환 대상이다 — 호출하는 쪽이 옮겨 가며 줄인다(decision-24 · 26). local 은 POSIX 가 아니지만 의도적으로 쓴다(decision-19).
 # Shared utilities sourced by the phase scripts under scripts/install/ and
 # scripts/uninstall/. Pure functions only — sourcing this file has no side
 # effects, so any phase script can source it standalone, in any order,

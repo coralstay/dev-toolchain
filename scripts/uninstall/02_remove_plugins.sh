@@ -8,6 +8,10 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 제거 5단계가 asdf 를 지우기 전에, 이 도구가 추가한 플러그인만 골라 지워야 했다 — 설치 전부터 있던 플러그인을 지우면 안 된다(m-13 · TASK-124 · 130).
+# [동작] 입력: 설치 전 스냅숏 · 설치된 플러그인 목록 → 처리: 스냅숏에 없던 플러그인만 asdf plugin remove → 출력: 단계 로그와 종료 코드
+# [확인] spec/remove_plugins_spec.sh 7개(shellspec, sh · dash).
+# [한계] 스냅숏이 없으면 지울지 판단할 수 없어 남긴다(보수적).
 # Removes every installed asdf plugin that langtoolchain itself is
 # responsible for (not just this repo's own languages — see below), ahead
 # of asdf itself being purged in phase 5. A plugin that already existed on

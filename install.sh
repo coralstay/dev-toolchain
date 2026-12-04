@@ -8,6 +8,13 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 새 Mac 에서 언어 런타임을 깔 때 저장소를 먼저 받아 두지 않아도 한 줄로 시작할 진입점이 필요했다. python3 가 아직 없을 수 있어 sh 로 남긴다(decision-19 · 24
+#   · 26).
+# [동작] 입력: curl | sh 실행(필요하면 저장소 · 브랜치 지정 환경 변수) → 처리: 실제 설치기를 내려받아 디스크에 두고 scripts/install/main.sh 에 넘김 → 출력:
+#   설치 단계 진행 로그와 main.sh 의 종료 코드
+# [확인] spec/entrypoints_spec.sh 4개 · main_entrypoints_spec.sh 4개 · repo_override_spec.sh 5개(shellspec, sh ·
+#   dash). CI e2e-verify.yml 의 lint 잡이 check-hardcoded-paths.sh 로 훑는다.
+# [한계] 내려받기 · 넘기기만 한다(실제 로직은 scripts/install/). 네트워크 · GitHub 가 안 되면 시작하지 못한다.
 # langtoolchain — one-line installer
 #
 #   curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 \

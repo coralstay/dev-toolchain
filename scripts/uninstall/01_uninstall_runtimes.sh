@@ -8,6 +8,10 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 설치한 런타임을 지울 때 이 도구가 깐 것과 사용자가 원래 갖고 있던 것을 구분하지 않으면 남의 런타임까지 지울 수 있었다.
+# [동작] 입력: .tool-versions · 로컬 핀 기록 → 처리: asdf 를 스스로 PATH 에 넣고 목록의 런타임을 asdf uninstall → 출력: 단계 로그와 종료 코드
+# [확인] spec/uninstall_runtimes_spec.sh 4개(shellspec, sh · dash).
+# [한계] 목록에 없는 런타임은 지우지 않는다(의도).
 # Uninstalls each asdf-managed language runtime listed in .tool-versions.
 # Ensures asdf/shims are on PATH itself, same reasoning as every other
 # phase script — main.sh runs each phase as its own process.

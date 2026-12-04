@@ -8,6 +8,12 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 오픈소스 48종을 포크 없이 버전별로 두고 프로젝트마다 다른 버전을 쓰려니, .tool-versions 와 opensource/ 링크를 손으로 맞추다 자주 어긋났다.
+# [동작] 입력: 전역 .tool-versions(SSOT) · 프로젝트 .tool-versions → 처리: opensource/in-use/<이름>/ 아래 upstream 클론 · 번들 · 버전
+#   디렉터리 · current 링크와 프로젝트 .opensource/<이름> 링크를 맞춤 → 출력: 바뀐 링크 · 디렉터리, 진행 로그
+# [확인] 미검증 — 이 스크립트를 덮는 shellspec 이 없다. 실사용은 워크스페이스의 opensource/ 링크 상태(workspace status 가 current 링크를 확인,
+#   2026-11-29 136건 정상)로 간접 확인했다.
+# [한계] ~/githubs/<그룹>/<저장소> 배치를 가정한다. 401줄 sh 라 py 전환 첫 대상이다(DRAFT-19).
 # ==============================================================================
 # dev-toolchain (oss_sync.sh): Global + Local (.tool-versions) Manager
 #

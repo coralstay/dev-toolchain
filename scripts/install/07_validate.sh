@@ -8,6 +8,10 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 설치가 끝난 뒤 무엇이 실제로 동작하는지 한 번에 볼 방법이 없었다.
+# [동작] 입력: 선택 파일 · 머신 상태 → 처리: 항목마다 점검하고 실패를 모음(set -e 없이 전부 평가) → 출력: 항목별 결과 표와 실패가 있으면 0 이 아닌 종료 코드
+# [확인] spec/validate_spec.sh 9개(shellspec, sh · dash).
+# [한계] 점검 항목은 정해 둔 것만 본다(실행 파일 · 버전 등).
 # Post-install checks. Deliberately no `set -e` — a test runner should
 # evaluate every assertion and report all of them, not stop at the first
 # failure.

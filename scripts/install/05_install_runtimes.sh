@@ -8,6 +8,11 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 런타임 컴파일이 가장 오래 걸리고, 하나가 실패하면 나머지 설치까지 멈췄다.
+# [동작] 입력: 선택 파일 → 처리: asdf · 빌드 플래그를 스스로 잡고 언어마다 asdf install, 실패한 언어는 모아 두고 계속 → 출력: 단계 로그, 실패가 있으면 0 이 아닌 종료
+#   코드
+# [확인] spec/install_runtimes_spec.sh 3개(shellspec, sh · dash).
+# [한계] 실제 컴파일 시간 · 네트워크에 기댄다. 테스트는 asdf 를 흉내 내므로 실제 빌드 실패 종류는 덮지 않는다.
 # The slow part: compiles/installs each selected language runtime via asdf.
 # Ensures asdf/shims + build flags itself instead of trusting phase 04's rc
 # file edits to already be sourced into this process.

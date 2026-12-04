@@ -8,6 +8,11 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 설치만 하고 버전을 고정하지 않으면 shim 이 엉뚱한 버전을 가리켰다.
+# [동작] 입력: 선택 파일(첫 줄의 '# scope:' 로 전역 · 로컬) → 처리: 언어마다 asdf set 으로 대상 디렉터리의 .tool-versions 에 고정 후 reshim → 출력:
+#   갱신된 .tool-versions, 단계 로그
+# [확인] spec/set_globals_spec.sh 4개(shellspec, sh · dash).
+# [한계] 범위 줄이 없는 선택 파일은 기본값으로 처리한다(lib.sh read_scope).
 # Binds each selected language to a version and regenerates shims.
 # Self-sufficient: ensures asdf is on PATH itself.
 #

@@ -8,6 +8,10 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 설치는 다른 셸에서 했을 수 있어, 지금 셸의 rc 파일만 지우면 다른 rc 에 쓴 줄이 남았다(TASK-66).
+# [동작] 입력: 알려진 rc 파일 전부(LT_KNOWN_RC_FILES) → 처리: 설치 4단계가 표식과 함께 쓴 줄을 찾아 지움 → 출력: 바뀐 rc 파일, 단계 로그
+# [확인] spec/clean_env_vars_spec.sh 4개(설치 4단계와 왕복 포함, shellspec, sh · dash).
+# [한계] 표식이 붙은 줄만 지운다 — 사용자가 손으로 고친 줄은 남는다.
 # Strips every line this tool's install phase (04_configure_shell_env.sh)
 # may have added, from whichever rc files exist. Sweeps lib.sh's
 # LT_KNOWN_RC_FILES (TASK-66) — all rc files this tool ever knows how to
