@@ -8,6 +8,11 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 단계를 하나씩 손으로 돌리기 번거로웠다. 각 단계는 따로 돌 수 있게 두고, 한 번에 돌리는 편의만 맡긴다.
+# [동작] 입력: --dry-run 등 플래그 → 처리: 단계 실행 전에 설치 전 asdf 상태 스냅숏(lt_snapshot_prior_asdf_state, TASK-123)을 남기고, 00~07
+#   단계를 각자 별도 프로세스로 순서대로 실행 → 출력: 단계별 로그, 실패한 단계의 종료 코드
+# [확인] spec/main_entrypoints_spec.sh 4개 · repo_override_spec.sh 5개(shellspec, sh · dash).
+# [한계] 단계 사이 상태는 파일(선택 파일 · 스냅숏)로만 넘긴다 — 프로세스 환경은 공유하지 않는다(의도). 스냅숏은 제거 2 · 5단계가 무엇을 지울지 판단하는 근거다.
 # Orchestrator: runs each install phase in its own process, in order.
 # Each phase is independently correct and independently runnable — this
 # script exists only for the convenience of running all of them at once.

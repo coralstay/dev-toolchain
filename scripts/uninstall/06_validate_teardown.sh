@@ -8,6 +8,10 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 제거 뒤 무엇이 남았는지 한 번에 볼 방법이 없었다.
+# [동작] 입력: 머신 상태 → 처리: 항목마다 잔재를 점검하고 실패를 모음(set -e 없이 전부 평가) → 출력: 항목별 결과와 실패가 있으면 0 이 아닌 종료 코드
+# [확인] spec/validate_teardown_spec.sh 6개(shellspec, sh · dash).
+# [한계] 정해 둔 항목만 본다.
 # No `set -e` — a test runner should evaluate every assertion, not stop at
 # the first failure.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"

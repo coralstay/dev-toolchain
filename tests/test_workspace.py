@@ -8,6 +8,11 @@
 # created_date: '2026-11-17'
 # updated_date: '2026-11-17'
 # ---
+# [왜] workspace 명령은 링크를 만들고 목록 파일을 다시 쓰는 등 머신 상태를 바꿔, 규칙이 바뀔 때 실제 홈을 망가뜨리지 않는지 기계로 지켜야 한다(TASK-176 · 179).
+# [동작] 준비: 임시 루트 · 가짜 HOME 에 목록 파일(repos · links · tools)과 저장소 · 링크를 만듦 → 실행: workspace.py 명령을 함수 · CLI 로 → 단언:
+#   표 출력 · 종료 코드 · 만들어진 링크 · 다시 쓴 목록 · 담당 조회
+# [확인] 이 파일 자체 — 테스트 44개(매개변수 포함 65개 실행). 2026-12-04 통과(TASK-180 Notes).
+# [한계] 실제 ~/githubs · 홈 디렉터리는 쓰지 않는다. 네트워크 clone · brew 설치는 흉내 낸다.
 # TASK-176: workspace 목록(repos.tsv·links.tsv)과 status·link·bootstrap·capture 명령 검증
 #
 # 실행: uvx --with pytest pytest -q -p no:cacheprovider tests

@@ -7,6 +7,12 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] scripts/uninstall/06_validate_teardown.sh 을 바꿀 때 기존 동작(멱등 · DRY_RUN · 실패 처리)이 깨지지 않았는지 POSIX sh 와 dash
+#   양쪽에서 지키려고. 대상을 만든 이유는 그 파일의 [왜] 에 있다.
+# [동작] 준비: 임시 HOME, 필요하면 가짜 brew · asdf 명령을 PATH 앞에 둠 → 실행: 대상 스크립트 · 함수를 shellspec 으로 실행 → 단언: 종료 코드 · stdout ·
+#   만들어지거나 바뀐 파일
+# [확인] 이 파일 자체 — 예제 6개(It). 2026-12-04 shellspec(sh) · shellspec --shell dash 통과(TASK-180 Notes).
+# [한계] 실제 brew · asdf · 네트워크를 쓰지 않는다 — 실제 설치 실패 종류는 덮지 않는다(실제 설치는 CI e2e-verify.yml 이 macOS 러너에서 본다).
 # shellcheck shell=bash
 # Regression tests for scripts/uninstall/06_validate_teardown.sh (TASK-65),
 # the uninstall-side counterpart of the 07_validate.sh fix from TASK-57: the

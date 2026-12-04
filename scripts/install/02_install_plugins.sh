@@ -8,6 +8,11 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 선택한 언어마다 asdf 플러그인을 손으로 추가해야 했다. 단계는 각자 별도 프로세스로 돌아 앞 단계가 export 한 PATH 에 기댈 수 없었다.
+# [동작] 입력: 선택 파일 → 처리: asdf · shims 를 스스로 PATH 에 넣고, 이미 있는 플러그인은 git checkout 을 갱신하고(재시도), 없는 언어 플러그인을 asdf
+#   plugin add → 출력: 단계 로그와 종료 코드
+# [확인] spec/install_plugins_spec.sh 4개(shellspec, sh · dash).
+# [한계] 플러그인 저장소(외부 git)에 닿지 못하면 실패한다.
 # Adds the asdf plugin for each selected language. Ensures asdf/shims are on
 # PATH itself — does not rely on phase 01 having exported anything into
 # this process, since main.sh runs every phase as its own child process.

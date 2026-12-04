@@ -8,6 +8,11 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 설치할 언어 · 버전을 고르는 일을 매번 손으로 .tool-versions 에 적어야 했다. 대화형 선택과 플래그 선택을 한 곳에 모았다.
+# [동작] 입력: 대화형(/dev/tty) 또는 플래그 → 처리: 언어 · 버전 목록을 미리 받아 고르게 하고 범위(전역 · 로컬)를 정함 → 출력: 선택 파일 경로 한 줄만 stdout(메뉴 ·
+#   질문은 /dev/tty 로)
+# [확인] spec/select_spec.sh 5개(shellspec, sh · dash). 사람이 터미널에서 직접 치는 대화형 흐름은 TASK-27(Done)에서 따로 확인했다.
+# [한계] raw 터미널 · 뒤로가기 조합 검증이 남아 있다(DRAFT-4). 뒤로가기는 언어 단위로만 된다(decision-21). 911줄로 커서 py 전환 대상이다(decision-26).
 # Interactive language/version picker.
 #
 # Prints nothing but a single file path to stdout on success (the resulting

@@ -8,6 +8,11 @@
 # created_date: '2026-11-06'
 # updated_date: '2026-11-06'
 # ---
+# [왜] 처음 버전은 Homebrew 와 asdf 가 이미 있다고 가정해, 새 Mac 에서 'brew: command not found' · 'asdf: command not found' 로 바로
+#   실패했다.
+# [동작] 입력: 없음(머신 상태) → 처리: Homebrew · asdf 가 없으면 검증된 방식으로 설치(있으면 건너뜀) → 출력: 설치 로그, 실패 시 0 이 아닌 종료 코드
+# [확인] spec/bootstrap_asdf_spec.sh 4개(shellspec, sh · dash).
+# [한계] macOS · Homebrew 기준이다. 다른 단계가 먼저 돌았다고 가정하지 않는다(혼자 실행 가능).
 # Ensures Homebrew and asdf itself are present. Both of these steps were
 # missing entirely in the original version of this tool — a fresh Mac with
 # neither pre-installed would fail immediately with "brew: command not
