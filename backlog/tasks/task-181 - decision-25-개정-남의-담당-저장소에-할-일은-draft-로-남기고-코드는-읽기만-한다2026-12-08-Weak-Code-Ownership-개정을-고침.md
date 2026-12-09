@@ -32,8 +32,8 @@ references:
 
 ## Acceptance Criteria
 <!-- AC:BEGIN -->
-- [ ] #1 decision-25 에 '2026-12-08 유저 확정' 절이 있다: 남의 담당 저장소에는 draft(backlog draft create)만 만들고 코드 · 설정은 읽기만, 담당은 repos.tsv(workspace owner), unknown 은 유저에게 묻기, 서명은 자기 키
-- [ ] #2 Antigravity 가 넣은 '2026-12-08 개정: Weak Code Ownership' 절은 지우지 않고 첫 줄에 '유저 확정 절로 대체됨'을 표시한다(기록 유지)
+- [x] #1 decision-25 에 '2026-12-08 유저 확정' 절이 있다: 남의 담당 저장소에는 draft(backlog draft create)만 만들고 코드 · 설정은 읽기만, 담당은 repos.tsv(workspace owner), unknown 은 유저에게 묻기, 서명은 자기 키
+- [x] #2 Antigravity 가 넣은 '2026-12-08 개정: Weak Code Ownership' 절은 지우지 않고 첫 줄에 '유저 확정 절로 대체됨'을 표시한다(기록 유지)
 <!-- AC:END -->
 
 ## Definition of Done
@@ -58,3 +58,10 @@ references:
 1. decision-25 끝에 '2026-12-08 유저 확정' 절 추가, Antigravity 개정 절 첫 줄에 대체 표시.
 2. diff 를 Notes 에 → 유저 확인 → Done → PR.
 <!-- SECTION:PLAN:END -->
+
+## Implementation Notes
+
+<!-- SECTION:NOTES:BEGIN -->
+구현(2b023c2): decision-25 끝에 '2026-12-08 유저 확정: 남의 담당 저장소에 할 일은 draft 로 남기고 코드는 읽기만 한다' 절(규칙 5개 + 결과 2개), Antigravity 개정 절(9adbe06) 머리에 '대체됨' 인용 한 줄. diff: 1 file, 16 insertions(+), 삭제 없음.
+DoD 유저 확인 대기: 결정 문구.
+<!-- SECTION:NOTES:END -->
