@@ -6,6 +6,7 @@ title: >-
 status: Draft
 assignee: []
 created_date: '2026-12-08T09:51:00Z'
+updated_date: '2026-12-09T00:02:00Z'
 labels:
   - decision
   - agents
@@ -26,3 +27,32 @@ dependencies: []
 ## 하지 않는 것
 안내문 · 규칙 파일 수정(agile-hooks · upkeep 카드가 따로 한다), Antigravity 가 12-08 에 한 다른 저장소 변경 되돌리기
 <!-- SECTION:DESCRIPTION:END -->
+
+## Acceptance Criteria
+<!-- AC:BEGIN -->
+- [ ] #1 decision-25 에 '2026-12-08 유저 확정' 절이 있다: 남의 담당 저장소에는 draft(backlog draft create)만 만들고 코드 · 설정은 읽기만, 담당은 repos.tsv(workspace owner), unknown 은 유저에게 묻기, 서명은 자기 키
+- [ ] #2 Antigravity 가 넣은 '2026-12-08 개정: Weak Code Ownership' 절은 지우지 않고 첫 줄에 '유저 확정 절로 대체됨'을 표시한다(기록 유지)
+<!-- AC:END -->
+
+## Definition of Done
+<!-- DOD:BEGIN -->
+- [ ] #1 decision-25 diff 를 Notes 에 첨부하고, 유저가 결정 문구를 확인한다
+<!-- DOD:END -->
+
+## Implementation Plan
+
+<!-- SECTION:PLAN:BEGIN -->
+### Subjective
+유저(2026-12-08): "다른 레포에서 할일이 필요하면 드래프트로 만들고 읽기만 한다." Antigravity 가 같은 날 넣은 Weak Code Ownership(남의 저장소도 수정 허용) 대신 이 규칙으로 정했다.
+
+### Objective
+- decision-25: 원문(2026-11-22) + '2026-11-29 재확인'(1저장소 1주인) + '2026-12-08 개정: Weak Code Ownership'(9adbe06, Antigravity 키 서명, 카드 없이 main push)
+- 이 저장소는 decision 을 CLI 로 만들고 본문은 파일로 쓴다(decision-24 · 25 · 26 선례). testCommand 없음
+
+### Assessment
+개정 절을 지우면 무엇이 언제 바뀌었는지 기록이 사라지므로 남기고 '대체됨'만 표시한다. 새 절이 지금 기준임을 첫 문장에 둔다.
+
+### Plan
+1. decision-25 끝에 '2026-12-08 유저 확정' 절 추가, Antigravity 개정 절 첫 줄에 대체 표시.
+2. diff 를 Notes 에 → 유저 확인 → Done → PR.
+<!-- SECTION:PLAN:END -->
