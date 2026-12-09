@@ -1,9 +1,9 @@
 ---
-id: DRAFT-20
+id: TASK-181
 title: >-
   decision-25 개정: 남의 담당 저장소에 할 일은 draft 로 남기고 코드는 읽기만 한다(2026-12-08 Weak Code
   Ownership 개정을 고침)
-status: Draft
+status: To Do
 assignee: []
 created_date: '2026-12-08T09:51:00Z'
 updated_date: '2026-12-09T00:02:00Z'
