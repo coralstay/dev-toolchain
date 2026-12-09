@@ -6,11 +6,13 @@ title: >-
 status: To Do
 assignee: []
 created_date: '2026-12-08T09:51:00Z'
-updated_date: '2026-12-09T00:02:00Z'
+updated_date: '2026-12-09T00:16:00Z'
 labels:
   - decision
   - agents
 dependencies: []
+references:
+  - decision-25
 ---
 
 ## Description
