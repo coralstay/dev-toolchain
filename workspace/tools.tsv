@@ -38,6 +38,7 @@ build-diagrams	repo	coralstay-software-factory
 central-docs	repo	dev-tools/central-docs-collector
 check	repo	dev-tools/omnivim
 checkov	brew	checkov
+cli-audit	repo	dev-tools/engineering-baselines
 conftest	brew	conftest
 dev-toolchain	repo	dev-tools/dev-toolchain
 dev-toolchain-uninstall	repo	dev-tools/dev-toolchain

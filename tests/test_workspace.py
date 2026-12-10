@@ -913,6 +913,7 @@ OWNERS = {
     "dev-tools/central-docs-collector": "antigravity",
     "dev-tools/dev-toolchain": "antigravity",
     "dev-tools/ebpf-wire-to-code-tracer": "antigravity",
+    "dev-tools/engineering-baselines": "antigravity",
     "dev-tools/omnivim": "antigravity",
     "dev-tools/requirements-engineering": "antigravity",
     "dev-tools/source-header": "antigravity",
