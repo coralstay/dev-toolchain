@@ -57,3 +57,8 @@ status: accepted
 결과:
 - 에이전트 안내문(claude-code-agile-hooks TASK-80)과 Antigravity 전역 규칙(upkeep TASK-11)을 이 절에 맞춘다.
 - 담당이 아닌 저장소에 남기는 draft 생성 커밋은 쓰기이지만 허용한다 — 그 저장소의 backlog 규칙(draft 1장 = 커밋 1개)을 따른다.
+
+## 2026-12-10 유저 담당 조정: 프로필 대문 · 공통 규칙 4개 저장소를 `antigravity` 담당으로 이관
+
+대문 동기화(`.github-profile`)와 전 저장소 공통 규칙·툴체인 수정 때마다 세션을 오가는 핸드오프 병목을 없애기 위해, 1저장소 1담당 원칙은 유지하면서 아래 4개 저장소의 담당 열(`workspace/repos.tsv`)을 `claude` → `antigravity`로 조정했다:
+- `.github-profile`, `upkeep`, `dev-tools/dev-toolchain`, `dev-tools/source-header`
