@@ -21,13 +21,15 @@ dev-tools/omnivim	git@github.com:coralstay/omnivim.git	antigravity
 dev-tools/requirements-engineering	git@github.com:coralstay/requirements-engineering.git	antigravity
 dev-tools/source-header	git@github.com:coralstay/source-header.git	antigravity
 freeride	git@github.com:coralstay/freeride.git	antigravity
+freeride/cloud-devops	git@github.com:coralstay/cloud-devops.git	antigravity
 freeride/coding-style-refactoring-principles	git@github.com:coralstay/coding-style-refactoring-principles.git	antigravity
 freeride/databases	git@github.com:coralstay/databases.git	antigravity
-freeride/devOps-LifeCycle	git@github.com:coralstay/devOps-LifeCycle.git	antigravity
 freeride/doctree	git@github.com:coralstay/doctree.git	antigravity
 freeride/handcrafted-cpp	git@github.com:coralstay/handcrafted-cpp.git	antigravity
 freeride/handcrafted-java	git@github.com:coralstay/handcrafted-java.git	antigravity
 freeride/handcrafted-python	git@github.com:coralstay/handcrafted-python.git	antigravity
+freeride/networking	git@github.com:coralstay/networking.git	antigravity
+freeride/software-architecture	git@github.com:coralstay/software-architecture.git	antigravity
 media-orchestrator	git@github.com:coralstay/media-orchestrator.git	antigravity
 toy-project/react-next-spring-postgresql-terraform-aws	git@github.com:coralstay/react-next-spring-postgresql-terraform-aws.git	claude-other
 troubleshooting	git@github.com:coralstay/troubleshooting.git	claude
