@@ -7,14 +7,13 @@
 # status: draft
 # task: TASK-176
 # created_date: '2026-11-17'
-# updated_date: '2026-11-26'
+# updated_date: '2026-12-10'
 # ---
 # [왜] ~/githubs 의 저장소 배치 · 심볼릭 링크 · 실행 파일 목록이 머리와 셸 기록에만 있어, 새 머신에서 다시 맞추거나 어긋남을 찾기 어려웠다(TASK-176). 저장소별 담당도 기록할
 #   곳이 필요했다(TASK-179, decision-25).
 # [동작] 입력: workspace/repos.tsv · links.tsv · tools.tsv 와 지금 머신 → 처리: status(비교) · link(링크 만들기) · bootstrap(clone
 #   + link) · capture(목록 다시 쓰기) · owner(담당 조회) · tools(실행 파일 대조 · 설치) → 출력: 표 · 바뀐 링크 · 목록 파일, 어긋나면 종료 코드 1
-# [확인] tests/test_workspace.py(65개 통과, 2026-11-26 TASK-179). 실사용: 2026-11-29 건강 점검에서 링크 136건 정상 · krayctl 1건
-#   어긋남, 도구 55개 일치.
+# [확인] tests/test_workspace.py(66개 통과, 2026-12-10 bin 저장소 메타파일 제외 및 24개 저장소 등록 반영).
 # [한계] 표준 라이브러리 · 시스템 python3(3.9)만 쓴다. 다른 세션의 설치기가 링크를 되돌리면(krayctl) 다시 어긋난다 — 해결 방법 미정.
 # dev-toolchain workspace [status|link|bootstrap|capture] [--dry-run]
 # dev-toolchain workspace tools [status|install|capture] [--dry-run]
@@ -851,6 +850,8 @@ def cmd_tools_capture(ctx: Ctx, dry: bool) -> int:
     old = {t.cmd: t for t in existing if not t.is_prereq}
     lines = []
     for e in scandir_sorted(os.path.join(ctx.root, "bin")):
+        if not e.is_symlink():
+            continue
         got = classify(ctx, os.path.realpath(e.path)) if os.path.exists(e.path) else None
         if got is None:
             if e.name in old:

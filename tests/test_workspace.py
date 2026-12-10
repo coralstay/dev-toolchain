@@ -905,13 +905,14 @@ def test_tools_run_on_system_python(tools):
 # 유저 결정(2026-11-22, 2026-12-10 대문·공통 규칙 4종 조정)의 분담표. 커밋된 workspace/repos.tsv 가 이 표와 같아야 한다.
 OWNERS = {
     ".github-profile": "antigravity",
+    "bin": "antigravity",
     "coralstay-software-factory": "claude",
     "coralstay-software-factory/components/agent-orchestrator": "claude",
     "coralstay-software-factory/components/claude-code-agile-hooks": "claude",
     "coralstay-software-factory/components/coding-agent-git-commit-tool": "claude",
     "dev-tools/central-docs-collector": "antigravity",
     "dev-tools/dev-toolchain": "antigravity",
-    "dev-tools/ebpf-wire-to-code-tracer": "claude-other",
+    "dev-tools/ebpf-wire-to-code-tracer": "antigravity",
     "dev-tools/omnivim": "antigravity",
     "dev-tools/requirements-engineering": "antigravity",
     "dev-tools/source-header": "antigravity",
@@ -923,6 +924,7 @@ OWNERS = {
     "freeride/handcrafted-cpp": "antigravity",
     "freeride/handcrafted-java": "antigravity",
     "freeride/handcrafted-python": "antigravity",
+    "media-orchestrator": "antigravity",
     "toy-project/react-next-spring-postgresql-terraform-aws": "claude-other",
     "troubleshooting": "claude",
     "upkeep": "antigravity",
@@ -1076,3 +1078,15 @@ def test_tools_build_skipped_when_repo_missing(tools):
     assert r.returncode == 1, r.stdout + r.stderr
     assert "bootstrap" in r.stdout + r.stderr
     assert tools.calls() == []
+
+
+def test_tools_capture_ignores_non_symlink_files_in_bin(tools):
+    """Non-symlink metadata files (README.md, LICENSE, .git) inside ~/githubs/bin are ignored by `tools capture`."""
+    (tools.root / "bin" / ".git").mkdir()
+    (tools.root / "bin" / "README.md").write_text("# bin\n")
+    (tools.root / "bin" / "LICENSE").write_text("AGPL-3.0-only\n")
+    r = tools.run("tools", "capture")
+    assert r.returncode == 0, r.stdout + r.stderr
+    rows = data_lines(tools.manifest / "tools.tsv")
+    for meta in (".git", "README.md", "LICENSE"):
+        assert not any(row.startswith(meta + "\t") for row in rows)
