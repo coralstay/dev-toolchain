@@ -43,6 +43,7 @@ githubs	bin/omnivim	../dev-tools/omnivim/bin/omnivim
 githubs	bin/omnivim-ai	../dev-tools/omnivim/bin/omnivim-ai
 githubs	bin/podman	../opensource/in-use/podman/current/bin/podman
 githubs	bin/practice	../dev-tools/omnivim/bin/practice
+githubs	bin/req-lint	../dev-tools/requirements-engineering/req-lint.py
 githubs	bin/reset	../dev-tools/omnivim/bin/reset
 githubs	bin/rg	../opensource/in-use/ripgrep/current/bin/rg
 githubs	bin/ruff	../opensource/in-use/ruff/current/bin/ruff
@@ -100,6 +101,7 @@ home	.local/bin/omnivim	~/githubs/bin/omnivim
 home	.local/bin/omnivim-ai	~/githubs/bin/omnivim-ai
 home	.local/bin/podman	~/githubs/bin/podman
 home	.local/bin/practice	~/githubs/bin/practice
+home	.local/bin/req-lint	~/githubs/bin/req-lint
 home	.local/bin/reset	~/githubs/bin/reset
 home	.local/bin/rg	~/githubs/bin/rg
 home	.local/bin/ruff	~/githubs/bin/ruff

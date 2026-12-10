@@ -15,6 +15,7 @@ dev-tools/central-docs-collector	git@github.com:coralstay/central-docs-collector
 dev-tools/dev-toolchain	git@github.com:coralstay/dev-toolchain.git	antigravity
 dev-tools/ebpf-wire-to-code-tracer	git@github.com:coralstay/ebpf-wire-to-code-tracer.git	claude-other
 dev-tools/omnivim	git@github.com:coralstay/omnivim.git	antigravity
+dev-tools/requirements-engineering	git@github.com:coralstay/requirements-engineering.git	antigravity
 dev-tools/source-header	git@github.com:coralstay/source-header.git	antigravity
 freeride	git@github.com:coralstay/freeride.git	antigravity
 freeride/coding-style-refactoring-principles	git@github.com:coralstay/coding-style-refactoring-principles.git	antigravity

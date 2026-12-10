@@ -913,6 +913,7 @@ OWNERS = {
     "dev-tools/dev-toolchain": "antigravity",
     "dev-tools/ebpf-wire-to-code-tracer": "claude-other",
     "dev-tools/omnivim": "antigravity",
+    "dev-tools/requirements-engineering": "antigravity",
     "dev-tools/source-header": "antigravity",
     "freeride": "antigravity",
     "freeride/coding-style-refactoring-principles": "antigravity",

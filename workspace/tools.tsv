@@ -60,6 +60,7 @@ omnivim	repo	dev-tools/omnivim
 omnivim-ai	repo	dev-tools/omnivim
 podman	brew	podman
 practice	repo	dev-tools/omnivim
+req-lint	repo	dev-tools/requirements-engineering
 reset	repo	dev-tools/omnivim
 rg	brew	ripgrep
 ruff	brew	ruff
