@@ -207,11 +207,6 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
         (self.repo_claude / "backlog").mkdir()
         (self.repo_claude / "backlog" / "config.yml").write_text("project_name: ct\n", encoding="utf-8")
 
-        # 4) External repo outside ~/githubs (passed via --include)
-        self.repo_external = self.home / "github-gardenning"
-        self.repo_external.mkdir(parents=True)
-        (self.repo_external / "metrics.py").write_text("pass\n", encoding="utf-8")
-
         (self.manifest / "repos.tsv").write_text(
             "dev-tools/dev-toolchain\tgit@example:dt.git\tantigravity\n"
             "dev-tools/alpha\tgit@example:alpha.git\tantigravity\n"
@@ -245,10 +240,9 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
         self.assertIn("python", detected)
         self.assertNotIn("golang", detected)
 
-    def test_inspect_tracks_inheritance_drift_and_external_include(self) -> None:
+    def test_inspect_tracks_inheritance_and_drift(self) -> None:
         _, reports = inspect_workspace(
             self.env_obj,
-            extra_paths=(str(self.repo_external),),
             runtime_filter="python",
         )
         by_rel = {r.rel_path: r for r in reports}
@@ -260,7 +254,7 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
             ["VERSION_DRIFT"],
         )
         self.assertEqual(
-            [f.code for f in by_rel["~/github-gardenning"].findings],
+            [f.code for f in by_rel["freeride/child-py"].findings],
             ["MISSING_PIN"],
         )
 
@@ -276,7 +270,6 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
     def test_patch_dry_run_vs_apply_enforces_owner_guard_and_preserves_oss(self) -> None:
         _, reports = inspect_workspace(
             self.env_obj,
-            extra_paths=(str(self.repo_external),),
             runtime_filter="python",
         )
         plan = plan_runtime_patches(
@@ -289,7 +282,6 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
         by_rel = {i.rel_path: i for i in plan}
         self.assertEqual(by_rel["dev-tools/alpha"].action, "update")
         self.assertEqual(by_rel["freeride/child-py"].action, "add")
-        self.assertEqual(by_rel["~/github-gardenning"].action, "add")
         self.assertEqual(by_rel["claude-tool"].action, "skip_owner")
 
         # 1) Dry-run must leave every file untouched.
@@ -297,7 +289,7 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
         self.assertIn("3.12.13", (self.repo_owned_drift / ".tool-versions").read_text(encoding="utf-8"))
         self.assertFalse((self.repo_child / ".tool-versions").exists())
 
-        # 2) Apply updates owned + external repos preserving # @oss, blocks claude-tool,
+        # 2) Apply updates owned repos preserving # @oss, blocks claude-tool,
         #    and creates draft via stub backlog CLI when create_drafts=True.
         draft_log = self.base / "draft_calls.log"
         stub_backlog = _write_executable(
@@ -316,7 +308,6 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
         alpha_text = (self.repo_owned_drift / ".tool-versions").read_text(encoding="utf-8")
         self.assertEqual(alpha_text, "python 3.14.11\n# @oss python  ruff  0.16.5\n")
         self.assertEqual((self.repo_child / ".tool-versions").read_text(encoding="utf-8"), "python 3.14.11\n")
-        self.assertEqual((self.repo_external / ".tool-versions").read_text(encoding="utf-8"), "python 3.14.11\n")
 
         # Non-owned repo's .tool-versions MUST NOT be modified.
         claude_text = (self.repo_claude / ".tool-versions").read_text(encoding="utf-8")
@@ -338,15 +329,13 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
         self.assertEqual(data["global_ssot"]["python"], "3.14.11")
         self.assertEqual(len(data["repositories"]), 5)
 
-        # 2) inspect matches both relative/tilde labels and shell-expanded absolute paths
+        # 2) inspect matches both relative names and shell-expanded absolute paths
         insp = subprocess.run(
             [
                 SYSTEM_PYTHON,
                 str(SCRIPTS_DIR / "runtime"),
                 "inspect",
-                str(self.repo_external),
-                "--include",
-                str(self.repo_external),
+                str(self.repo_owned_drift),
                 "--format",
                 "json",
             ],
@@ -358,7 +347,7 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
         self.assertEqual(insp.returncode, 0, msg=insp.stderr)
         insp_data = json.loads(insp.stdout)
         self.assertEqual(len(insp_data), 1)
-        self.assertEqual(insp_data[0]["rel_path"], "~/github-gardenning")
+        self.assertEqual(insp_data[0]["rel_path"], "dev-tools/alpha")
 
         # 3) check fails (exit 1) when drift/missing pins exist, running on macOS system python3 (3.9)
         chk = subprocess.run(

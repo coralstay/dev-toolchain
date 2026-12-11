@@ -68,9 +68,9 @@ dev-toolchain workspace bootstrap
 # 지금 머신 상태를 목록 파일로 다시 기록
 dev-toolchain workspace capture
 
-# 전체 저장소 × asdf 런타임 매트릭스 조회 (선언 / 실사용 감지 / 상속 / 불일치)
+# 전체 저장소 × asdf 런타임 매트릭스 조회 (workspace/repos.tsv 단일 SSOT 기준)
 dev-toolchain runtime matrix
-dev-toolchain runtime matrix --include ~/github-gardenning --format markdown
+dev-toolchain runtime matrix --format markdown
 
 # 특정 저장소 1곳의 런타임 상속 경로·감지 파일 상세 진단
 dev-toolchain runtime inspect freeride/databases

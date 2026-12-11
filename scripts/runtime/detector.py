@@ -9,7 +9,7 @@
 # ---
 # [왜] 기존 oss_sync.sh 는 4개 하위 폴더 글롭만 하드코딩해 루트 직속 저장소를 놓치고, 저장소에 실제 언어 파일이
 #   있는데 .tool-versions 핀이 빠진 경우나 상위 디렉터리 상속 경로를 판별하지 못했다.
-# [동작] 입력: workspace/repos.tsv · 전역 .tool-versions · 선택적 --include 경로 · asdf 설치 목록 → 처리: 저장소별
+# [동작] 입력: workspace/repos.tsv · 전역 .tool-versions · asdf 설치 목록 → 처리: 저장소별
 #   git ls-files 정적 탐지, asdf 상위 디렉터리 탐색 규칙 재현, 전역 SSOT 대비 드리프트·누락 핀 진단 → 출력: RepoRuntimeReport 목록
 # [확인] tests/test_runtime.py 의 탐지·상속·드리프트 단위 테스트 및 실제 ~/githubs 전 저장소 실측으로 검증한다.
 # [한계] 정적 파일명/확장자 기반 탐지라 확장자 없는 셸 스크립트 내부 python3 호출이나 동적 생성 코드는 놓칠 수 있다.
@@ -113,8 +113,8 @@ class RepoTarget:
     owner: str
 
 
-def load_repo_targets(env: RuntimeEnv, extra_paths: tuple[str, ...] = ()) -> list[RepoTarget]:
-    """Load repositories from workspace/repos.tsv plus optional external --include paths."""
+def load_repo_targets(env: RuntimeEnv) -> list[RepoTarget]:
+    """Load repositories strictly from workspace/repos.tsv (single SSOT)."""
     targets: list[RepoTarget] = []
     seen_real: set[str] = set()
 
@@ -134,18 +134,6 @@ def load_repo_targets(env: RuntimeEnv, extra_paths: tuple[str, ...] = ()) -> lis
                 if real not in seen_real:
                     seen_real.add(real)
                     targets.append(RepoTarget(rel_path=rel, abs_path=abs_path, owner=owner))
-
-    for raw_extra in extra_paths:
-        expanded = os.path.abspath(os.path.expanduser(raw_extra))
-        real = os.path.realpath(expanded) if os.path.exists(expanded) else os.path.normpath(expanded)
-        if real in seen_real:
-            continue
-        seen_real.add(real)
-        if expanded.startswith(env.home + os.sep):
-            label = "~/" + os.path.relpath(expanded, env.home)
-        else:
-            label = expanded
-        targets.append(RepoTarget(rel_path=label, abs_path=expanded, owner="external"))
 
     return targets
 
@@ -302,7 +290,6 @@ def resolve_effective_runtimes(
 def inspect_workspace(
     env: RuntimeEnv,
     *,
-    extra_paths: tuple[str, ...] = (),
     runtime_filter: str | None = None,
     installed_map: dict[str, tuple[str, ...]] | None = None,
     allow_inherited: bool = False,
@@ -317,7 +304,7 @@ def inspect_workspace(
     if runtime_filter:
         runtimes = (runtime_filter,)
 
-    targets = load_repo_targets(env, extra_paths=extra_paths)
+    targets = load_repo_targets(env)
     doc_cache: dict[str, ToolVersionsDoc] = {}
     reports: list[RepoRuntimeReport] = []
 

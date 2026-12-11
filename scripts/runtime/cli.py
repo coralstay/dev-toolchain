@@ -83,14 +83,12 @@ def _active_runtimes(global_versions: dict[str, str], reports: list[RepoRuntimeR
 
 def cmd_matrix(args: argparse.Namespace) -> int:
     env = RuntimeEnv.from_env()
-    extra = tuple(args.include or ())
     installed_map = None
     if args.check_asdf:
         installed_map = list_all_installed((args.runtime,) if args.runtime else DEFAULT_RUNTIMES)
 
     global_doc, reports = inspect_workspace(
         env,
-        extra_paths=extra,
         runtime_filter=args.runtime,
         installed_map=installed_map,
         allow_inherited=args.allow_inherited,
@@ -136,11 +134,9 @@ def cmd_matrix(args: argparse.Namespace) -> int:
 
 def cmd_inspect(args: argparse.Namespace) -> int:
     env = RuntimeEnv.from_env()
-    extra = tuple(args.include or ())
     installed_map = list_all_installed(DEFAULT_RUNTIMES) if args.check_asdf else None
     global_doc, reports = inspect_workspace(
         env,
-        extra_paths=extra,
         installed_map=installed_map,
         allow_inherited=args.allow_inherited,
     )
@@ -205,7 +201,6 @@ def cmd_inspect(args: argparse.Namespace) -> int:
 
 def cmd_check(args: argparse.Namespace) -> int:
     env = RuntimeEnv.from_env()
-    extra = tuple(args.include or ())
     installed_map = (
         list_all_installed((args.runtime,) if args.runtime else DEFAULT_RUNTIMES)
         if args.check_asdf
@@ -213,7 +208,6 @@ def cmd_check(args: argparse.Namespace) -> int:
     )
     _, reports = inspect_workspace(
         env,
-        extra_paths=extra,
         runtime_filter=args.runtime,
         installed_map=installed_map,
         allow_inherited=args.allow_inherited,
@@ -315,12 +309,10 @@ def _print_patch_summary(
 
 def cmd_patch(args: argparse.Namespace) -> int:
     env = RuntimeEnv.from_env()
-    extra = tuple(args.include or ())
 
     if args.sync_global:
         global_doc, reports = inspect_workspace(
             env,
-            extra_paths=extra,
             runtime_filter=args.runtime,
             allow_inherited=args.allow_inherited,
         )
@@ -338,7 +330,6 @@ def cmd_patch(args: argparse.Namespace) -> int:
             return 2
         global_doc, reports = inspect_workspace(
             env,
-            extra_paths=extra,
             runtime_filter=args.runtime,
             allow_inherited=args.allow_inherited,
         )
@@ -397,7 +388,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_matrix = sub.add_parser("matrix", help="전체 저장소 × 런타임 매트릭스 조회")
     p_matrix.add_argument("--runtime", help="특정 런타임 1종만 필터링 (예: python)")
-    p_matrix.add_argument("--include", action="append", help="repos.tsv 외 추가 저장소 경로 (반복 가능)")
     p_matrix.add_argument("--allow-inherited", action="store_true", help="상위 디렉터리 상속 일치 시 누락 경고 제외")
     p_matrix.add_argument("--check-asdf", action="store_true", help="asdf 실제 설치 여부까지 검증")
     p_matrix.add_argument("--format", choices=("table", "json", "markdown"), default="table")
@@ -405,7 +395,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_inspect = sub.add_parser("inspect", help="특정 저장소의 런타임 선언·상속·감지 파일 상세 조회")
     p_inspect.add_argument("repo", help="저장소 상대 경로 또는 부분 일치 문자열 (예: databases)")
-    p_inspect.add_argument("--include", action="append", help="repos.tsv 외 추가 저장소 경로 (반복 가능)")
     p_inspect.add_argument("--allow-inherited", action="store_true")
     p_inspect.add_argument("--check-asdf", action="store_true")
     p_inspect.add_argument("--format", choices=("table", "json"), default="table")
@@ -413,7 +402,6 @@ def build_parser() -> argparse.ArgumentParser:
 
     p_check = sub.add_parser("check", help="런타임 핀 누락·드리프트·미설치 검사 (어긋나면 exit 1)")
     p_check.add_argument("--runtime", help="특정 런타임 1종만 검사")
-    p_check.add_argument("--include", action="append", help="repos.tsv 외 추가 저장소 경로 (반복 가능)")
     p_check.add_argument("--allow-inherited", action="store_true")
     p_check.add_argument("--check-asdf", action="store_true")
     p_check.add_argument("--format", choices=("table", "json"), default="table")
@@ -432,7 +420,6 @@ def build_parser() -> argparse.ArgumentParser:
     p_patch.add_argument("--install", action="store_true", help="asdf 미설치 버전이면 먼저 asdf install 실행")
     p_patch.add_argument("--skip-asdf-check", action="store_true", help="asdf 설치 여부 사전 검증 생략")
     p_patch.add_argument("--create-drafts", action="store_true", help="타 담당 저장소에 backlog draft 자동 생성(--apply 와 병행)")
-    p_patch.add_argument("--include", action="append", help="repos.tsv 외 추가 저장소 경로 (반복 가능)")
     p_patch.add_argument("--no-diff", action="store_true", help="diff 미리보기 출력 생략")
     p_patch.add_argument("--format", choices=("table", "json"), default="table")
     p_patch.set_defaults(func=cmd_patch)

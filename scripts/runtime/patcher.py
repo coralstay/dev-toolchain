@@ -200,7 +200,7 @@ def plan_runtime_patches(
         new_text, old_ver = set_runtime_version(old_text, runtime, target_version)
         diff = build_unified_diff(old_text, new_text, f"{report.rel_path}/.tool-versions")
 
-        owner_allowed = actor == "all" or report.owner in (actor, "external")
+        owner_allowed = actor == "all" or report.owner == actor
         if not owner_allowed:
             items.append(
                 PatchPlanItem(
