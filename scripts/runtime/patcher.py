@@ -1,6 +1,6 @@
 # ---
 # title: patcher
-# description: 저장소별 .tool-versions 패치 계획 수립, decision-25 담당 경계 차단, 원자적 적용 및 선택적 초안 생성 모듈
+# description: 저장소별 .tool-versions 패치 계획 수립, decision-25 담당 경계 차단, 원자적 적용 및 멱등 초안 생성 모듈
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
@@ -8,10 +8,10 @@
 # updated_date: '2026-12-11'
 # ---
 # [왜] 여러 저장소의 런타임 패치를 일괄 올릴 때, 미리보기 없이 덮어쓰거나 타 에이전트 담당 저장소(decision-25)를
-#   실수로 수정하면 충돌과 주석 유실이 발생한다. 계획(dry-run)과 적용(apply)을 분리하고 담당 경계를 코드로 강제해야 한다.
-# [동작] 입력: RepoRuntimeReport 목록 · (런타임, 목표 버전) · actor · 옵션 → 처리: 대상 선별, owner 일치 검증,
-#   # @oss 주석 보존 diff 생성, --apply 시 원자적 쓰기, 선택적 --create-drafts 시 backlog draft 생성 → 출력: PatchPlanItem 목록
-# [확인] tests/test_runtime.py 에서 dry-run 무변경, apply 주석 보존, owner 차단, --create-drafts 안전 분기를 검증한다.
+#   실수로 수정하거나 동일 초안을 중복 생성하면 충돌이 발생한다. 계획·적용 분리, 담당 경계 강제, 초안 멱등성이 필수다.
+# [동작] 입력: RepoRuntimeReport 목록 · (런타임, 목표 버전) · actor · 옵션 → 처리: 신뢰도/무시 규칙 반영 대상 선별,
+#   owner 일치 검증, # @oss 주석 보존 diff 생성, --apply 원자적 쓰기, --create-drafts 중복 검사 후 초안 생성 → 출력: PatchPlanItem 목록
+# [확인] tests/test_runtime.py 에서 dry-run 무변경, apply 주석 보존, owner 차단, 초안 중복 방지 및 활성 브랜치 보호를 검증한다.
 # [한계] 자동 git commit/push 는 의도적으로 수행하지 않으며, 타 담당 저장소가 task/* 브랜치에 머물러 있을 때는
 #   활성 브랜치를 보호하기 위해 자동 draft 생성을 건너뛰고 worktree 수동 안내를 출력한다.
 from __future__ import annotations
@@ -21,7 +21,7 @@ import shutil
 import subprocess
 from dataclasses import replace
 
-from .detector import RuntimeEnv
+from .detector import RuntimeEnv, is_actionable_detection
 from .models import PatchPlanItem, RepoRuntimeReport
 from .tool_versions import atomic_write_text, build_unified_diff, set_runtime_version
 
@@ -51,6 +51,7 @@ def plan_runtime_patches(
     only_repos: tuple[str, ...] = (),
     force_all: bool = False,
     allow_inherited: bool = False,
+    manifest_only: bool = False,
     update_global: bool = False,
 ) -> list[PatchPlanItem]:
     """Compute deterministic patch plan honoring decision-25 ownership boundaries."""
@@ -116,7 +117,6 @@ def plan_runtime_patches(
 
         tv_path = os.path.join(report.abs_path, ".tool-versions")
         if update_global and os.path.realpath(tv_path) == global_real:
-            # Avoid duplicating the global SSOT row when --update-global already planned it.
             continue
 
         if not report.exists:
@@ -136,7 +136,13 @@ def plan_runtime_patches(
             continue
 
         is_declared = runtime in report.declared
-        is_detected = runtime in report.detected
+        sig = report.detected.get(runtime)
+        is_detected = is_actionable_detection(
+            sig,
+            runtime,
+            report.ignored_runtimes,
+            manifest_only=manifest_only,
+        )
         if not force_all and not is_declared and not is_detected:
             items.append(
                 PatchPlanItem(
@@ -148,7 +154,7 @@ def plan_runtime_patches(
                     runtime=runtime,
                     old_version=None,
                     new_version=target_version,
-                    reason=f"{runtime} 미사용 및 미선언",
+                    reason=f"{runtime} 미사용/무시 및 미선언",
                 )
             )
             continue
@@ -255,8 +261,31 @@ def _current_git_branch(repo_path: str) -> str | None:
     return proc.stdout.strip() if proc.returncode == 0 else None
 
 
+def _find_existing_runtime_draft(repo_path: str, runtime: str, target_version: str) -> str | None:
+    """Return existing draft filename if a matching .tool-versions runtime draft already exists."""
+    drafts_dir = os.path.join(repo_path, "backlog", "drafts")
+    if not os.path.isdir(drafts_dir):
+        return None
+    rt_lower = runtime.lower()
+    ver_lower = target_version.lower()
+    for fname in sorted(os.listdir(drafts_dir)):
+        if not fname.endswith(".md") or fname.lower() == "readme.md":
+            continue
+        full = os.path.join(drafts_dir, fname)
+        if not os.path.isfile(full):
+            continue
+        try:
+            with open(full, encoding="utf-8") as fh:
+                content = fh.read().lower()
+        except OSError:
+            continue
+        if ".tool-versions" in content and rt_lower in content and ver_lower in content:
+            return fname
+    return None
+
+
 def _try_create_draft(item: PatchPlanItem, actor: str, backlog_bin: str | None) -> str:
-    """Create a backlog draft on main for a non-owned repo without touching active task branches."""
+    """Create a backlog draft on main idempotently without disturbing active task branches."""
     config_path = os.path.join(item.abs_path, "backlog", "config.yml")
     if not os.path.isfile(config_path):
         return "backlog 미사용 저장소 — 담당자에게 수동 안내 필요"
@@ -266,6 +295,10 @@ def _try_create_draft(item: PatchPlanItem, actor: str, backlog_bin: str | None) 
     branch = _current_git_branch(item.abs_path)
     if branch and branch not in ("main", "master"):
         return f"활성 브랜치({branch}) 보호를 위해 자동 초안 생성 보류 — main worktree 에서 생성 권장"
+
+    existing = _find_existing_runtime_draft(item.abs_path, item.runtime, item.new_version)
+    if existing:
+        return f"기존 초안 존재 — 중복 생성 생략 ({existing})"
 
     title = f".tool-versions {item.runtime} 버전을 {item.new_version}으로 고정"
     desc = (

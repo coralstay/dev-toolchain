@@ -1,18 +1,18 @@
 # ---
 # title: detector
-# description: workspace/repos.tsv 기반으로 전 저장소의 런타임 선언·상위 상속·실사용 흔적·불일치를 분석하는 모듈
+# description: workspace/repos.tsv 기반으로 전 저장소의 런타임 선언·상속·신뢰도별 실사용 탐지·실행 검증을 수행하는 모듈
 # authors: [coralstay]
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
 # updated_date: '2026-12-11'
 # ---
-# [왜] 기존 oss_sync.sh 는 4개 하위 폴더 글롭만 하드코딩해 루트 직속 저장소를 놓치고, 저장소에 실제 언어 파일이
-#   있는데 .tool-versions 핀이 빠진 경우나 상위 디렉터리 상속 경로를 판별하지 못했다.
-# [동작] 입력: workspace/repos.tsv · 전역 .tool-versions · asdf 설치 목록 → 처리: 저장소별
-#   git ls-files 정적 탐지, asdf 상위 디렉터리 탐색 규칙 재현, 전역 SSOT 대비 드리프트·누락 핀 진단 → 출력: RepoRuntimeReport 목록
-# [확인] tests/test_runtime.py 의 탐지·상속·드리프트 단위 테스트 및 실제 ~/githubs 전 저장소 실측으로 검증한다.
-# [한계] 정적 파일명/확장자 기반 탐지라 확장자 없는 셸 스크립트 내부 python3 호출이나 동적 생성 코드는 놓칠 수 있다.
+# [왜] 단순 파일 확장자 탐지만으로는 templates/ 예시 파일이나 Vim 연습 파일이 실사용 런타임으로 오탐되어
+#   잘못된 .tool-versions 패치를 유발할 수 있다. 매니페스트·소스·픽스처 3단 신뢰도와 # @runtime-ignore 가 필요하다.
+# [동작] 입력: workspace/repos.tsv · 전역/로컬 .tool-versions · 선택적 asdf/실행 검증 플래그 → 처리: git ls-files 기반
+#   신뢰도 분류(manifest/source/fixture), asdf 상위 디렉터리 상속 해석, 불일치·실행 검증 진단 → 출력: RepoRuntimeReport 목록
+# [확인] tests/test_runtime.py 의 실제 git init·fixture 제외·@runtime-ignore·--verify-exec 테스트 및 실측으로 검증한다.
+# [한계] 정적 파일명 기반 탐지라 확장자 없는 셸 스크립트 내부 python3 호출이나 untracked 신규 파일은 잡지 못한다.
 from __future__ import annotations
 
 import os
@@ -20,6 +20,7 @@ import subprocess
 from dataclasses import dataclass
 
 from .models import DetectedSignal, EffectiveRuntime, Finding, RepoRuntimeReport
+from .resolver import verify_repo_execution
 from .tool_versions import ToolVersionsDoc, parse_tool_versions_file
 
 DEFAULT_RUNTIMES: tuple[str, ...] = (
@@ -34,6 +35,7 @@ DEFAULT_RUNTIMES: tuple[str, ...] = (
 )
 
 _SKIP_DIRS = frozenset({".git", ".venv", "venv", "node_modules", "__pycache__", ".opensource", "target", "build"})
+_FIXTURE_DIRS = frozenset({"templates", "fixtures", "testdata"})
 
 _EXACT_NAMES: dict[str, tuple[str, ...]] = {
     "pyproject.toml": ("python",),
@@ -113,6 +115,23 @@ class RepoTarget:
     owner: str
 
 
+def is_actionable_detection(
+    signal: DetectedSignal | None,
+    runtime: str,
+    ignored_runtimes: tuple[str, ...],
+    *,
+    manifest_only: bool = False,
+) -> bool:
+    """Return True if a detected runtime signal should trigger findings or patching."""
+    if signal is None or runtime in ignored_runtimes:
+        return False
+    if signal.confidence == "fixture":
+        return False
+    if manifest_only:
+        return signal.confidence == "manifest"
+    return True
+
+
 def load_repo_targets(env: RuntimeEnv) -> list[RepoTarget]:
     """Load repositories strictly from workspace/repos.tsv (single SSOT)."""
     targets: list[RepoTarget] = []
@@ -163,36 +182,72 @@ def _list_repo_files(repo_path: str) -> list[str]:
 
 
 def detect_runtimes(repo_path: str, max_samples: int = 3) -> dict[str, DetectedSignal]:
-    """Detect runtimes used by a repository from its tracked filenames/extensions."""
-    hits: dict[str, list[str]] = {}
+    """Detect runtimes with confidence tier: manifest > source > fixture."""
+    manifest_hits: dict[str, list[str]] = {}
+    source_hits: dict[str, list[str]] = {}
+    fixture_hits: dict[str, list[str]] = {}
+
     for rel in _list_repo_files(repo_path):
-        # Ignore quarantined backup files at every path segment.
         if rel.endswith(".bak"):
             continue
         parts = rel.split("/")
-        if any(part in _SKIP_DIRS for part in parts[:-1]):
+        dir_parts = parts[:-1]
+        if any(part in _SKIP_DIRS for part in dir_parts):
             continue
+        in_fixture = any(part in _FIXTURE_DIRS for part in dir_parts)
         base = parts[-1]
-        matched: set[str] = set()
+
+        manifest_matched: set[str] = set()
+        source_matched: set[str] = set()
         if base in _EXACT_NAMES:
-            matched.update(_EXACT_NAMES[base])
+            manifest_matched.update(_EXACT_NAMES[base])
         elif base.startswith("requirements-") and base.endswith(".txt"):
-            matched.add("python")
+            manifest_matched.add("python")
         else:
             _, ext = os.path.splitext(base)
             if ext in _EXT_RULES:
-                matched.update(_EXT_RULES[ext])
-        for rt in matched:
-            hits.setdefault(rt, []).append(rel)
+                source_matched.update(_EXT_RULES[ext])
 
+        for rt in manifest_matched:
+            if in_fixture:
+                fixture_hits.setdefault(rt, []).append(rel)
+            else:
+                manifest_hits.setdefault(rt, []).append(rel)
+
+        for rt in source_matched:
+            if in_fixture:
+                fixture_hits.setdefault(rt, []).append(rel)
+            else:
+                source_hits.setdefault(rt, []).append(rel)
+
+    all_runtimes = sorted(set(manifest_hits) | set(source_hits) | set(fixture_hits))
     signals: dict[str, DetectedSignal] = {}
-    for rt, files in sorted(hits.items()):
-        files.sort()
-        signals[rt] = DetectedSignal(
-            runtime=rt,
-            file_count=len(files),
-            samples=tuple(files[:max_samples]),
-        )
+    for rt in all_runtimes:
+        m_files = sorted(manifest_hits.get(rt, ()))
+        s_files = sorted(source_hits.get(rt, ()))
+        f_files = sorted(fixture_hits.get(rt, ()))
+        if m_files:
+            combined = m_files + s_files
+            signals[rt] = DetectedSignal(
+                runtime=rt,
+                file_count=len(combined),
+                confidence="manifest",
+                samples=tuple(combined[:max_samples]),
+            )
+        elif s_files:
+            signals[rt] = DetectedSignal(
+                runtime=rt,
+                file_count=len(s_files),
+                confidence="source",
+                samples=tuple(s_files[:max_samples]),
+            )
+        else:
+            signals[rt] = DetectedSignal(
+                runtime=rt,
+                file_count=len(f_files),
+                confidence="fixture",
+                samples=tuple(f_files[:max_samples]),
+            )
     return signals
 
 
@@ -214,16 +269,18 @@ def resolve_effective_runtimes(
     global_doc: ToolVersionsDoc,
     runtimes: tuple[str, ...],
     doc_cache: dict[str, ToolVersionsDoc],
-) -> tuple[dict[str, str], dict[str, EffectiveRuntime]]:
-    """Resolve declared and effective (local -> ancestor -> global) runtimes."""
+) -> tuple[dict[str, str], dict[str, EffectiveRuntime], tuple[str, ...]]:
+    """Resolve declared, effective (local -> ancestor -> global), and ignored runtimes."""
     local_tv_path = os.path.join(repo_path, ".tool-versions")
     declared: dict[str, str] = {}
+    ignored_runtimes: tuple[str, ...] = ()
     if os.path.isfile(local_tv_path):
         if local_tv_path not in doc_cache:
             doc_cache[local_tv_path] = parse_tool_versions_file(local_tv_path)
-        declared = {k: v.version for k, v in doc_cache[local_tv_path].runtimes.items()}
+        local_doc = doc_cache[local_tv_path]
+        declared = {k: v.version for k, v in local_doc.runtimes.items()}
+        ignored_runtimes = local_doc.ignored_runtimes
 
-    # Build ancestor chain matching asdf directory-walk order (stop at home or filesystem root).
     ancestors: list[str] = []
     cur = os.path.abspath(repo_path)
     home_real = os.path.realpath(env.home)
@@ -284,7 +341,7 @@ def resolve_effective_runtimes(
                 scope="unset",
             )
 
-    return declared, effective
+    return declared, effective, ignored_runtimes
 
 
 def inspect_workspace(
@@ -293,6 +350,8 @@ def inspect_workspace(
     runtime_filter: str | None = None,
     installed_map: dict[str, tuple[str, ...]] | None = None,
     allow_inherited: bool = False,
+    manifest_only: bool = False,
+    verify_exec: bool = False,
 ) -> tuple[ToolVersionsDoc, list[RepoRuntimeReport]]:
     """Scan all workspace repositories and build runtime reports + diagnostic findings."""
     global_doc = (
@@ -329,7 +388,7 @@ def inspect_workspace(
             )
             continue
 
-        declared, effective = resolve_effective_runtimes(
+        declared, effective, ignored_runtimes = resolve_effective_runtimes(
             target.abs_path, env, global_doc, runtimes, doc_cache
         )
         all_detected = detect_runtimes(target.abs_path)
@@ -355,7 +414,8 @@ def inspect_workspace(
                     )
                 )
 
-            if rt in detected and rt not in declared:
+            sig = detected.get(rt)
+            if is_actionable_detection(sig, rt, ignored_runtimes, manifest_only=manifest_only) and rt not in declared:
                 if allow_inherited and eff.scope == "inherited" and (not global_ver or eff.version == global_ver):
                     pass
                 else:
@@ -365,8 +425,8 @@ def inspect_workspace(
                             code="MISSING_PIN",
                             runtime=rt,
                             message=(
-                                f"{rt} 파일 {detected[rt].file_count}개 감지됨 — 로컬 .tool-versions 핀 없음 "
-                                f"(현재 {eff.scope}: {eff.version} via {eff.source})"
+                                f"{rt} [{sig.confidence}] 파일 {sig.file_count}개 감지됨 — "
+                                f"로컬 .tool-versions 핀 없음 (현재 {eff.scope}: {eff.version} via {eff.source})"
                             ),
                         )
                     )
@@ -386,6 +446,21 @@ def inspect_workspace(
                     )
                 )
 
+        if verify_exec:
+            exec_findings = verify_repo_execution(
+                target.abs_path,
+                effective,
+                declared,
+                detected,
+                runtimes,
+                ignored_runtimes=ignored_runtimes,
+            )
+            existing_keys = {(f.code, f.runtime) for f in findings}
+            for ef in exec_findings:
+                if (ef.code, ef.runtime) not in existing_keys:
+                    findings.append(ef)
+                    existing_keys.add((ef.code, ef.runtime))
+
         reports.append(
             RepoRuntimeReport(
                 rel_path=target.rel_path,
@@ -396,6 +471,7 @@ def inspect_workspace(
                 declared=declared,
                 effective=effective,
                 detected=detected,
+                ignored_runtimes=ignored_runtimes,
                 findings=tuple(findings),
             )
         )

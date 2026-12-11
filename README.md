@@ -75,13 +75,14 @@ dev-toolchain runtime matrix --format markdown
 # 특정 저장소 1곳의 런타임 상속 경로·감지 파일 상세 진단
 dev-toolchain runtime inspect freeride/databases
 
-# 런타임 핀 누락·전역 SSOT 불일치 게이트 검사 (어긋나면 종료 코드 1)
-dev-toolchain runtime check --runtime python
+# 런타임 핀 누락·전역 SSOT 불일치 + 실제 실행 환경(asdf current·PATH 섀도잉·.venv) 게이트 검사
+dev-toolchain runtime check --runtime python --verify-exec
 
-# 패치 버전 지정 (기본 dry-run 미리보기; 실제 수정은 --apply, # @oss 주석 보존 + decision-25 담당 경계 적용)
+# 패치 버전 지정 (기본 dry-run 미리보기; 실제 수정은 --apply, # @oss·# @runtime-ignore 보존 + decision-25 경계)
 dev-toolchain runtime patch python 3.14.11
 dev-toolchain runtime patch python 3.14.11 --apply --actor antigravity
 dev-toolchain runtime patch python 3.14.x --update-global --apply
+dev-toolchain runtime patch java temurin-25.0.x --only agent-orchestrator
 
 # 전체 명령어 및 옵션 도움말 출력
 dev-toolchain --help

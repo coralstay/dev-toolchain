@@ -7,12 +7,12 @@
 # created_date: '2026-12-11'
 # updated_date: '2026-12-11'
 # ---
-# [왜] 저장소별 런타임 매트릭스 조회, 단일 저장소 상세 진단, 드리프트 게이트 검사, 패치 미리보기/적용을
+# [왜] 저장소별 런타임 매트릭스 조회, 단일 저장소 상세 진단, 드리프트·실행 환경 게이트 검사, 패치 미리보기/적용을
 #   사람(터미널 표)·문서(Markdown)·자동화(JSON) 모두에서 일관된 인터페이스로 호출해야 한다.
 # [동작] 입력: CLI 인자(matrix|inspect|check|patch) → 처리: detector·resolver·patcher 조합 실행 및 포맷 렌더링 →
 #   출력: table/markdown/json 표준출력 및 종료 코드(check 불일치 시 1, 정상 0)
 # [확인] tests/test_runtime.py 의 CLI 엔드투엔드 테스트 및 실제 ~/githubs 워크스페이스 실측으로 검증한다.
-# [한계] 표준 라이브러리 argparse 와 ASCII/UTF-8 표 렌더링만 사용하며 외부 TUI 라이브러리는 의존하지 않는다.
+# [한계] 표준 라이브러리 argparse 와 텍스트 표 렌더링만 사용하며 외부 TUI 라이브러리는 의존하지 않는다.
 from __future__ import annotations
 
 import argparse
@@ -20,7 +20,12 @@ import json
 import os
 import sys
 
-from .detector import DEFAULT_RUNTIMES, RuntimeEnv, inspect_workspace
+from .detector import (
+    DEFAULT_RUNTIMES,
+    RuntimeEnv,
+    inspect_workspace,
+    is_actionable_detection,
+)
 from .models import PatchPlanItem, RepoRuntimeReport
 from .patcher import VALID_ACTORS, apply_patch_plan, plan_runtime_patches
 from .resolver import (
@@ -31,14 +36,15 @@ from .resolver import (
 )
 
 
-def _cell_for_runtime(report: RepoRuntimeReport, rt: str) -> str:
+def _cell_for_runtime(report: RepoRuntimeReport, rt: str, *, manifest_only: bool = False) -> str:
     if not report.exists:
         return "MISSING"
     if rt in report.declared:
         ver = report.declared[rt]
         has_drift = any(f.code == "VERSION_DRIFT" and f.runtime == rt for f in report.findings)
         return f"{ver}!" if has_drift else ver
-    if rt in report.detected:
+    sig = report.detected.get(rt)
+    if is_actionable_detection(sig, rt, report.ignored_runtimes, manifest_only=manifest_only):
         eff = report.effective.get(rt)
         if eff and eff.scope == "inherited":
             return f"^{eff.version}"
@@ -92,6 +98,8 @@ def cmd_matrix(args: argparse.Namespace) -> int:
         runtime_filter=args.runtime,
         installed_map=installed_map,
         allow_inherited=args.allow_inherited,
+        manifest_only=args.manifest_only,
+        verify_exec=args.verify_exec,
     )
     global_versions = {k: v.version for k, v in global_doc.runtimes.items()}
     runtimes = _active_runtimes(global_versions, reports, args.runtime)
@@ -114,7 +122,7 @@ def cmd_matrix(args: argparse.Namespace) -> int:
             [
                 rep.rel_path,
                 rep.owner,
-                *(_cell_for_runtime(rep, rt) for rt in runtimes),
+                *(_cell_for_runtime(rep, rt, manifest_only=args.manifest_only) for rt in runtimes),
                 issue_str,
             ]
         )
@@ -123,12 +131,12 @@ def cmd_matrix(args: argparse.Namespace) -> int:
     if args.format == "markdown":
         print(f"**Global SSOT**: `{global_summary}`\n")
         print(_render_markdown_table(headers, rows))
-        print("\n> 범례: `버전`=로컬 핀, `버전!`=전역과 불일치, `^버전`=상위 폴더 상속(감지됨), `~버전*`=전역 상속만(로컬 핀 누락), `-`=미사용")
+        print("\n> 범례: `버전`=로컬 핀, `버전!`=전역과 불일치, `^버전`=상위 폴더 상속(감지됨), `~버전*`=전역 상속만(로컬 핀 누락), `-`=미사용/무시")
     else:
         print(f"Global SSOT ({env.global_tool_versions}):")
         print(f"  {global_summary}\n")
         print(_render_table(headers, rows))
-        print("\n범례: 버전=로컬 핀 | 버전!=전역 불일치 | ^버전=상위 상속(감지) | ~버전*=로컬 핀 누락(전역 상속) | -=미사용")
+        print("\n범례: 버전=로컬 핀 | 버전!=전역 불일치 | ^버전=상위 상속(감지) | ~버전*=로컬 핀 누락(전역 상속) | -=미사용/무시")
     return 0
 
 
@@ -139,6 +147,8 @@ def cmd_inspect(args: argparse.Namespace) -> int:
         env,
         installed_map=installed_map,
         allow_inherited=args.allow_inherited,
+        manifest_only=args.manifest_only,
+        verify_exec=args.verify_exec,
     )
 
     query = args.repo
@@ -167,6 +177,8 @@ def cmd_inspect(args: argparse.Namespace) -> int:
         print(f"Path       : {rep.abs_path}")
         print(f"Owner      : {rep.owner}")
         print(f"Local File : {rep.local_tool_versions or '(없음)'}")
+        if rep.ignored_runtimes:
+            print(f"Ignored    : {', '.join(rep.ignored_runtimes)} (# @runtime-ignore)")
         if not rep.exists:
             print("Status     : MISSING")
             continue
@@ -177,9 +189,11 @@ def cmd_inspect(args: argparse.Namespace) -> int:
             eff = rep.effective.get(rt)
             eff_str = f"{eff.version} ({eff.scope}: {eff.source})" if eff else "-"
             sig = rep.detected.get(rt)
-            det_str = (
-                f"{sig.file_count} files ({', '.join(sig.samples)})" if sig else "-"
-            )
+            if sig:
+                tag = "ignored" if rt in rep.ignored_runtimes else sig.confidence
+                det_str = f"[{tag}] {sig.file_count} files ({', '.join(sig.samples)})"
+            else:
+                det_str = "-"
             if dec == "-" and det_str == "-":
                 continue
             rows.append([rt, dec, eff_str, det_str])
@@ -211,6 +225,8 @@ def cmd_check(args: argparse.Namespace) -> int:
         runtime_filter=args.runtime,
         installed_map=installed_map,
         allow_inherited=args.allow_inherited,
+        manifest_only=args.manifest_only,
+        verify_exec=args.verify_exec,
     )
 
     findings_flat: list[tuple[RepoRuntimeReport, str, str, str, str]] = []
@@ -315,6 +331,7 @@ def cmd_patch(args: argparse.Namespace) -> int:
             env,
             runtime_filter=args.runtime,
             allow_inherited=args.allow_inherited,
+            manifest_only=args.manifest_only,
         )
         targets = (
             [(args.runtime, global_doc.runtimes[args.runtime].version)]
@@ -332,6 +349,7 @@ def cmd_patch(args: argparse.Namespace) -> int:
             env,
             runtime_filter=args.runtime,
             allow_inherited=args.allow_inherited,
+            manifest_only=args.manifest_only,
         )
         global_versions = {k: v.version for k, v in global_doc.runtimes.items()}
         try:
@@ -360,6 +378,7 @@ def cmd_patch(args: argparse.Namespace) -> int:
             only_repos=tuple(args.only or ()),
             force_all=args.all,
             allow_inherited=args.allow_inherited,
+            manifest_only=args.manifest_only,
             update_global=args.update_global and not args.sync_global,
         )
         executed = apply_patch_plan(
@@ -389,27 +408,33 @@ def build_parser() -> argparse.ArgumentParser:
     p_matrix = sub.add_parser("matrix", help="전체 저장소 × 런타임 매트릭스 조회")
     p_matrix.add_argument("--runtime", help="특정 런타임 1종만 필터링 (예: python)")
     p_matrix.add_argument("--allow-inherited", action="store_true", help="상위 디렉터리 상속 일치 시 누락 경고 제외")
+    p_matrix.add_argument("--manifest-only", action="store_true", help="매니페스트 파일 기반 확정 신호만 진단")
     p_matrix.add_argument("--check-asdf", action="store_true", help="asdf 실제 설치 여부까지 검증")
+    p_matrix.add_argument("--verify-exec", action="store_true", help="실제 asdf current · PATH 섀도잉 · .venv 버전까지 실측 검증")
     p_matrix.add_argument("--format", choices=("table", "json", "markdown"), default="table")
     p_matrix.set_defaults(func=cmd_matrix)
 
     p_inspect = sub.add_parser("inspect", help="특정 저장소의 런타임 선언·상속·감지 파일 상세 조회")
     p_inspect.add_argument("repo", help="저장소 상대 경로 또는 부분 일치 문자열 (예: databases)")
     p_inspect.add_argument("--allow-inherited", action="store_true")
+    p_inspect.add_argument("--manifest-only", action="store_true")
     p_inspect.add_argument("--check-asdf", action="store_true")
+    p_inspect.add_argument("--verify-exec", action="store_true", help="실제 asdf current · PATH 섀도잉 · .venv 버전까지 실측 검증")
     p_inspect.add_argument("--format", choices=("table", "json"), default="table")
     p_inspect.set_defaults(func=cmd_inspect)
 
-    p_check = sub.add_parser("check", help="런타임 핀 누락·드리프트·미설치 검사 (어긋나면 exit 1)")
+    p_check = sub.add_parser("check", help="런타임 핀 누락·드리프트·실행 환경 검사 (어긋나면 exit 1)")
     p_check.add_argument("--runtime", help="특정 런타임 1종만 검사")
     p_check.add_argument("--allow-inherited", action="store_true")
+    p_check.add_argument("--manifest-only", action="store_true", help="매니페스트 파일 기반 확정 신호만 검사")
     p_check.add_argument("--check-asdf", action="store_true")
+    p_check.add_argument("--verify-exec", action="store_true", help="실제 asdf current · PATH 섀도잉 · .venv 버전까지 실측 검증")
     p_check.add_argument("--format", choices=("table", "json"), default="table")
     p_check.set_defaults(func=cmd_check)
 
     p_patch = sub.add_parser("patch", help="저장소 .tool-versions 패치 지정 (기본 dry-run, --apply 로 적용)")
     p_patch.add_argument("runtime", nargs="?", help="런타임 이름 (예: python, java, nodejs)")
-    p_patch.add_argument("version", nargs="?", help="목표 버전 (예: 3.14.11, 3.14.x, latest:3.14, global)")
+    p_patch.add_argument("version", nargs="?", help="목표 버전 (예: 3.14.11, 3.14.x, temurin-25.0.x, global)")
     p_patch.add_argument("--sync-global", action="store_true", help="전역 SSOT .tool-versions 기준으로 전 저장소 정렬")
     p_patch.add_argument("--update-global", action="store_true", help="전역 SSOT .tool-versions 도 함께 갱신")
     p_patch.add_argument("--apply", action="store_true", help="실제 파일에 원자적으로 반영 (생략 시 dry-run)")
@@ -417,9 +442,10 @@ def build_parser() -> argparse.ArgumentParser:
     p_patch.add_argument("--only", action="append", help="특정 저장소만 대상 지정 (반복·부분 일치 가능)")
     p_patch.add_argument("--all", action="store_true", help="미사용 저장소에도 강제로 핀 추가")
     p_patch.add_argument("--allow-inherited", action="store_true", help="상위 디렉터리 상속 일치 시 패치 생략")
+    p_patch.add_argument("--manifest-only", action="store_true", help="매니페스트 파일 기반 확정 신호만 패치 대상 포함")
     p_patch.add_argument("--install", action="store_true", help="asdf 미설치 버전이면 먼저 asdf install 실행")
     p_patch.add_argument("--skip-asdf-check", action="store_true", help="asdf 설치 여부 사전 검증 생략")
-    p_patch.add_argument("--create-drafts", action="store_true", help="타 담당 저장소에 backlog draft 자동 생성(--apply 와 병행)")
+    p_patch.add_argument("--create-drafts", action="store_true", help="타 담당 저장소에 backlog draft 멱등 생성(--apply 와 병행)")
     p_patch.add_argument("--no-diff", action="store_true", help="diff 미리보기 출력 생략")
     p_patch.add_argument("--format", choices=("table", "json"), default="table")
     p_patch.set_defaults(func=cmd_patch)
