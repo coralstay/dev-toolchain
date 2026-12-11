@@ -230,12 +230,30 @@ class TestToolsAudit(unittest.TestCase):
         self.assertEqual(missing, {"alpha-root", "beta-tool"})
         self.assertEqual(extra, {"ghost-cmd"})
 
+    def test_catches_self_made_command_shadowing_system_bin(self) -> None:
+        fake_sys = self.base / "fake-usr-bin"
+        _make_exec(fake_sys / "reset")
+        _make_exec(fake_sys / "demo-oss")
+        os.symlink("../dev-tools/beta/install.sh", self.bin_dir / "reset")
+
+        _, findings, _, _ = tools_audit.audit_workspace_bins(
+            str(self.root),
+            ["bin", "dev-tools/alpha", "dev-tools/beta"],
+            str(self.ignore_file),
+            system_bin_dirs=(str(fake_sys),),
+        )
+        shadows = {f.key for f in findings if f.code == "SYSTEM_SHADOW"}
+        # Self-made `reset` shadows fake_sys/reset, while @oss `demo-oss` is allowed.
+        self.assertEqual(shadows, {"reset"})
+
     def test_committed_tools_ignore_tsv_is_well_formed(self) -> None:
         committed = REPO_ROOT / "workspace" / "tools-ignore.tsv"
         self.assertTrue(committed.is_file())
         loaded = tools_audit.load_tools_ignore(str(committed))
+        self.assertIn(("pyproject", "freeride/doctree:doctree"), loaded)
         self.assertIn(("pyproject", "freeride/handcrafted-python:hc"), loaded)
-        self.assertGreaterEqual(len(loaded), 8)
+        self.assertIn(("repo", "dev-tools/omnivim/bin/reset"), loaded)
+        self.assertGreaterEqual(len(loaded), 15)
 
 
 if __name__ == "__main__":

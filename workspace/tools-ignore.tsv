@@ -5,12 +5,21 @@
 #     pyproject : <저장소상대경로>:<스크립트명>
 #     repo      : <저장소상대경로>/<파일경로>
 #     oss       : <파일명>
+# 경계 원칙 (2026-12-11 확정):
+#   ~/githubs/bin 은 워크스페이스 전역 횡단 도구(@oss + 횡단 공학 CLI)만 둔다.
+#   특정 도메인·프로젝트 종속 앱(freeride doctree/hc, omnivim 계열) 및 내부 보조 스크립트는 아래에 사유를 명시해 제외한다.
 # 검증: dev-toolchain workspace tools audit
 oss	checkov.cmd	Windows 전용 배치 스크립트 (macOS 비대상)
 oss	fzf-preview.sh	fzf 내부 미리보기 헬퍼 스크립트 (직접 호출 명령 아님)
-pyproject	freeride/handcrafted-python:hc	handcrafted-python 저장소 전용 파이프라인 CLI (전역 허브는 doctree)
+pyproject	freeride/doctree:doctree	freeride 도서·실습 도메인 전용 컨트롤러 (전역 횡단 도구 아님)
+pyproject	freeride/handcrafted-python:hc	handcrafted-python 저장소 전용 파이프라인 CLI (전역 횡단 도구 아님)
 repo	dev-tools/ebpf-wire-to-code-tracer/kray_proto_dissector.py	Wireshark 프로토콜 분석 보조 스크립트 (직접 호출 CLI 아님)
 repo	dev-tools/ebpf-wire-to-code-tracer/tracer_agent.py	원격 Linux 타겟 호스트 전용 트레이서 에이전트
+repo	dev-tools/omnivim/bin/check	omnivim 편집 드릴 전용 채점기 (전역 횡단 도구 아님)
+repo	dev-tools/omnivim/bin/omnivim	omnivim 편집 드릴 전용 CLI (전역 횡단 도구 아님)
+repo	dev-tools/omnivim/bin/omnivim-ai	omnivim 편집 드릴 전용 보조 러너 (전역 횡단 도구 아님)
+repo	dev-tools/omnivim/bin/practice	omnivim 편집 드릴 전용 실행기 (전역 횡단 도구 아님)
+repo	dev-tools/omnivim/bin/reset	omnivim 편집 드릴 전용 복원기 (전역 횡단 도구 아님 · /usr/bin/reset 충돌 방지)
 repo	dev-tools/omnivim/install.sh	omnivim 저장소 최초 설치 스크립트 (직접 호출 CLI 아님)
 repo	dev-tools/omnivim/verify_all.sh	omnivim 저장소 내부 일괄 검증 스크립트
 repo	freeride/doctree/install.sh	doctree 저장소 최초 설치 스크립트 (직접 호출 CLI 아님)

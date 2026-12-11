@@ -52,11 +52,15 @@ class Candidate:
     abs_path: str | None = None
 
 
+SYSTEM_BIN_DIRS = ("/bin", "/usr/bin")
+_OSS_SEGMENT = f"{os.sep}opensource{os.sep}in-use{os.sep}"
+
+
 @dataclass(frozen=True)
 class AuditFinding:
     """Single discrepancy found by reverse bin audit."""
 
-    code: str  # "UNREGISTERED" | "STALE_IGNORE" | "README_MISSING" | "README_EXTRA"
+    code: str  # "UNREGISTERED" | "STALE_IGNORE" | "README_MISSING" | "README_EXTRA" | "SYSTEM_SHADOW"
     kind: str
     key: str
     detail: str
@@ -335,6 +339,8 @@ def audit_workspace_bins(
     githubs_root: str,
     repo_rels: list[str],
     ignore_file: str,
+    *,
+    system_bin_dirs: tuple[str, ...] = SYSTEM_BIN_DIRS,
 ) -> tuple[list[Candidate], list[AuditFinding], int, int]:
     """Run full reverse bin audit and return (candidates, findings, registered_count, ignored_count)."""
     candidates = discover_candidates(githubs_root, repo_rels)
@@ -411,5 +417,22 @@ def audit_workspace_bins(
                     detail="bin/README.md 에 적혀 있으나 ~/githubs/bin 에 실제 심볼릭 링크가 없음",
                 )
             )
+
+    # Guard against self-made (non-@oss) bin commands shadowing OS base commands (/bin, /usr/bin).
+    for cmd_name, target in sorted(bin_by_name.items()):
+        if _OSS_SEGMENT in target:
+            continue
+        for sys_dir in system_bin_dirs:
+            sys_path = os.path.join(sys_dir, cmd_name)
+            if os.path.exists(sys_path):
+                findings.append(
+                    AuditFinding(
+                        code="SYSTEM_SHADOW",
+                        kind="system",
+                        key=cmd_name,
+                        detail=f"자체 명령 {cmd_name} 이(가) OS 기본 명령({sys_path})과 전역 PATH 에서 충돌함",
+                    )
+                )
+                break
 
     return candidates, findings, registered_count, ignored_count

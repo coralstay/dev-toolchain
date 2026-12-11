@@ -36,14 +36,12 @@ bats	oss	bats-core
 btop	brew	btop
 build-diagrams	repo	coralstay-software-factory
 central-docs	repo	dev-tools/central-docs-collector
-check	repo	dev-tools/omnivim
 checkov	brew	checkov
 cli-audit	repo	dev-tools/engineering-baselines
 conftest	brew	conftest
 dev-toolchain	repo	dev-tools/dev-toolchain
 dev-toolchain-uninstall	repo	dev-tools/dev-toolchain
 docker-compose	brew	docker-compose
-doctree	repo	freeride/doctree	build: uv venv .venv && uv pip install --python .venv -e .
 fzf	oss	fzf
 fzf-tmux	oss	fzf
 gh	brew	gh
@@ -57,12 +55,8 @@ k6	brew	k6
 krayctl	repo	dev-tools/ebpf-wire-to-code-tracer
 kubeconform	brew	kubeconform
 nvim	brew	neovim
-omnivim	repo	dev-tools/omnivim
-omnivim-ai	repo	dev-tools/omnivim
 podman	brew	podman
-practice	repo	dev-tools/omnivim
 req-lint	repo	dev-tools/requirements-engineering
-reset	repo	dev-tools/omnivim
 rg	brew	ripgrep
 ruff	brew	ruff
 shellcheck	brew	shellcheck
