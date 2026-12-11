@@ -21,7 +21,7 @@ rust 1.94.0
 golang 1.26.1
 
 # ------------------------------------------------------------------------------
-# [2] Global Coupled Open-Source Tooling (opensource/in-use & to-study)
+# [2] Global Coupled Open-Source Tooling (opensource/in-use)
 # Format: # @oss <lang_or_domain> <repo_name> <default_ref> <upstream_url>
 # ------------------------------------------------------------------------------
 
@@ -80,7 +80,3 @@ golang 1.26.1
 # @oss infra   k6                       v2.2.0       https://github.com/grafana/k6.git
 # @oss infra   podman                   v6.1.4       https://github.com/containers/podman.git
 # @oss infra   docker-compose           v5.6.1       https://github.com/docker/compose.git
-
-# --- study (Reference Open-Source in opensource/to-study) ---
-# @oss study   Pro-Spring-7             main         https://github.com/Apress/Pro-Spring-7.git
-# @oss study   build-your-own-x         master       https://github.com/codecrafters-io/build-your-own-x.git

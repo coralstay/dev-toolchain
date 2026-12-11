@@ -45,7 +45,7 @@ curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 \
 
 ### 1. 오픈소스(`@oss`) & 언어(`.tool-versions`) 조회·동기화
 ```zsh
-# 글로벌 SSOT(언어 8종 + 오픈소스 48종) 및 모든 프로젝트의 로컬 .tool-versions 현황 출력
+# 글로벌 SSOT(언어 8종 + 오픈소스 46종) 및 모든 프로젝트의 로컬 .tool-versions 현황 출력
 dev-toolchain status
 
 # 현재 작업 디렉토리($PWD)에 적용된 로컬 .tool-versions 규칙 확인
@@ -55,7 +55,7 @@ dev-toolchain current
 dev-toolchain project handcrafted-cpp
 dev-toolchain project react-next
 
-# 글로벌 .tool-versions의 @oss 카탈로그 기준으로 ~/githubs/opensource/{in-use,to-study} 동기화
+# 글로벌 .tool-versions의 @oss 카탈로그 기준으로 ~/githubs/opensource/in-use 동기화
 dev-toolchain sync
 
 # ~/githubs 저장소 배치·심볼릭 링크를 workspace/*.tsv 목록과 비교 (어긋나면 종료 코드 1)
