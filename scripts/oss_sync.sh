@@ -333,6 +333,9 @@ cmd_help() {
   dev-toolchain workspace [status|link|bootstrap|capture] [--dry-run]
                                  ~/githubs 저장소 배치·심볼릭 링크를 workspace/*.tsv 목록과
                                  비교(status)·복원(link, bootstrap)·기록(capture)
+  dev-toolchain runtime [matrix|inspect|check|patch]
+                                 전 저장소의 asdf 런타임 선언·상속·실사용 탐지 매트릭스 조회,
+                                 드리프트 검사(check), 주석(# @oss) 보존 패치 지정(patch)
   dev-toolchain help (--help)    이 도움말 출력
 
 2. 언어 런타임(asdf) 부트스트랩 & 설치 명령어:

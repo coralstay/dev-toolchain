@@ -94,6 +94,11 @@ if [ -n "${SELF_DIR:-}" ] && [ -d "$SELF_DIR/scripts/install" ]; then
       shift
       exec python3 "$SELF_DIR/scripts/workspace.py" "$@"
       ;;
+    runtime|--runtime)
+      # Multi-repo runtime matrix, inspect, check, and comment-preserving patcher
+      shift
+      exec python3 "$SELF_DIR/scripts/runtime" "$@"
+      ;;
   esac
   # Running from an existing local clone — use it as-is, no network needed.
   # `exec` replaces this process instead of spawning a child, so there's no

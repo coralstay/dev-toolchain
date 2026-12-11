@@ -68,6 +68,21 @@ dev-toolchain workspace bootstrap
 # 지금 머신 상태를 목록 파일로 다시 기록
 dev-toolchain workspace capture
 
+# 전체 저장소 × asdf 런타임 매트릭스 조회 (선언 / 실사용 감지 / 상속 / 불일치)
+dev-toolchain runtime matrix
+dev-toolchain runtime matrix --include ~/github-gardenning --format markdown
+
+# 특정 저장소 1곳의 런타임 상속 경로·감지 파일 상세 진단
+dev-toolchain runtime inspect freeride/databases
+
+# 런타임 핀 누락·전역 SSOT 불일치 게이트 검사 (어긋나면 종료 코드 1)
+dev-toolchain runtime check --runtime python
+
+# 패치 버전 지정 (기본 dry-run 미리보기; 실제 수정은 --apply, # @oss 주석 보존 + decision-25 담당 경계 적용)
+dev-toolchain runtime patch python 3.14.11
+dev-toolchain runtime patch python 3.14.11 --apply --actor antigravity
+dev-toolchain runtime patch python 3.14.x --update-global --apply
+
 # 전체 명령어 및 옵션 도움말 출력
 dev-toolchain --help
 ```
