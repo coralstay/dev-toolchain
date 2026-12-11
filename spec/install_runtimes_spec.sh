@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-11'
 # ---
 # [왜] scripts/install/05_install_runtimes.sh 을 바꿀 때 기존 동작(멱등 · DRY_RUN · 실패 처리)이 깨지지 않았는지 POSIX sh 와 dash 양쪽에서
 #   지키려고. 대상을 만든 이유는 그 파일의 [왜] 에 있다.
@@ -36,6 +36,15 @@ Describe 'scripts/install/05_install_runtimes.sh'
   cleanup() { rm -rf "$(dirname "$data_dir")" "$tool_versions" "$report_file"; }
   BeforeEach 'setup'
   AfterEach 'cleanup'
+
+  Mock brew
+    if [ "${1:-}" = "--prefix" ]; then
+      shift
+      for pkg in "$@"; do
+        printf '/fake/brew/opt/%s\n' "$pkg"
+      done
+    fi
+  End
 
   It 'installs every language when none fail'
     printf 'nodejs lts\npython 3.12.13\n' > "$tool_versions"

@@ -333,11 +333,16 @@ def cmd_patch(args: argparse.Namespace) -> int:
             allow_inherited=args.allow_inherited,
             manifest_only=args.manifest_only,
         )
-        targets = (
-            [(args.runtime, global_doc.runtimes[args.runtime].version)]
-            if args.runtime and args.runtime in global_doc.runtimes
-            else [(rt, entry.version) for rt, entry in global_doc.runtimes.items()]
-        )
+        if args.runtime:
+            if args.runtime not in global_doc.runtimes:
+                print(
+                    f"ERROR: 전역 SSOT 에 '{args.runtime}' 런타임이 없습니다.",
+                    file=sys.stderr,
+                )
+                return 1
+            targets = [(args.runtime, global_doc.runtimes[args.runtime].version)]
+        else:
+            targets = [(rt, entry.version) for rt, entry in global_doc.runtimes.items()]
         if not targets:
             print("ERROR: 전역 SSOT 에서 정렬할 런타임을 찾지 못했습니다.", file=sys.stderr)
             return 1

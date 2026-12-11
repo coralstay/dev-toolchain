@@ -115,7 +115,10 @@ def _parse_sortable_version(raw: str) -> tuple[str, tuple[int, ...], tuple[int, 
 
 def select_latest_patch(candidates: list[str], prefix_spec: str) -> str | None:
     """Select highest stable patch matching SemVer ('3.14') or vendor prefix ('temurin-25.0')."""
-    prefix = prefix_spec if prefix_spec.endswith(".") else prefix_spec + "."
+    cleaned_prefix = prefix_spec.strip()
+    if not cleaned_prefix:
+        return None
+    prefix = cleaned_prefix if cleaned_prefix.endswith(".") else cleaned_prefix + "."
     req_vendor = ""
     if "-" in prefix:
         idx = prefix.rfind("-")
@@ -135,7 +138,7 @@ def select_latest_patch(candidates: list[str], prefix_spec: str) -> str | None:
         matched.append((core_nums, build_nums, ver))
     if not matched:
         return None
-    matched.sort(key=lambda item: (item[0], item[1]))
+    matched.sort(key=lambda item: (item[0], item[1], item[2]))
     return matched[-1][2]
 
 

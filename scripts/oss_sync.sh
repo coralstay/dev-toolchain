@@ -6,14 +6,13 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-11'
 # ---
-# [왜] 오픈소스 48종을 포크 없이 버전별로 두고 프로젝트마다 다른 버전을 쓰려니, .tool-versions 와 opensource/ 링크를 손으로 맞추다 자주 어긋났다.
+# [왜] 다수의 오픈소스(@oss)를 포크 없이 버전별로 두고 프로젝트마다 다른 버전을 쓰려니, .tool-versions 와 opensource/ 링크를 손으로 맞추다 자주 어긋났다.
 # [동작] 입력: 전역 .tool-versions(SSOT) · 프로젝트 .tool-versions → 처리: opensource/in-use/<이름>/ 아래 upstream 클론 · 번들 · 버전
 #   디렉터리 · current 링크와 프로젝트 .opensource/<이름> 링크를 맞춤 → 출력: 바뀐 링크 · 디렉터리, 진행 로그
-# [확인] 미검증 — 이 스크립트를 덮는 shellspec 이 없다. 실사용은 워크스페이스의 opensource/ 링크 상태(workspace status 가 current 링크를 확인,
-#   2026-11-29 136건 정상)로 간접 확인했다.
-# [한계] ~/githubs/<그룹>/<저장소> 배치를 가정한다. 401줄 sh 라 py 전환 첫 대상이다(DRAFT-19).
+# [확인] tests/test_idempotency_and_properties.py 의 격리 샌드박스 실행·2회 연속 멱등성 회귀 테스트 및 워크스페이스 실측으로 검증한다.
+# [한계] ~/githubs/<그룹>/<저장소> 배치(또는 WORKSPACE_ROOT 재정의)를 가정한다. sh 구현이라 py 전환 후속 대상이다(DRAFT-19).
 # ==============================================================================
 # dev-toolchain (oss_sync.sh): Global + Local (.tool-versions) Manager
 #
@@ -43,7 +42,7 @@ while [ -h "$SOURCE" ]; do
 done
 SCRIPT_DIR="$(cd -P "$(dirname "$SOURCE")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-GITHUBS_ROOT="$(cd "$REPO_ROOT/../.." && pwd)"  # ---- 1
+GITHUBS_ROOT="${WORKSPACE_ROOT:-$(cd "$REPO_ROOT/../.." && pwd)}"  # ---- 1
 GLOBAL_FILE="${TOOL_VERSIONS_FILE:-$REPO_ROOT/.tool-versions}"
 OPENSOURCE_DIR="$GITHUBS_ROOT/opensource"
 
@@ -57,7 +56,11 @@ each_lang() {
 }
 
 each_oss() {
-  awk '/^# @oss / {print $3, $4, $5, $6}' "$1"
+  awk '/^# @oss / {
+    url = $0
+    sub(/^[[:space:]]*#[[:space:]]+@oss[[:space:]]+[^[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]+[^[:space:]]+[[:space:]]*/, "", url)
+    print $3, $4, $5, url
+  }' "$1"
 }
 
 find_local_files() {  # ---- 2
@@ -190,9 +193,13 @@ ensure_git_exclude() {
   proj_dir="$1"
   pattern="$2"
   exclude_file="$proj_dir/.git/info/exclude"
-  if [ -d "$proj_dir/.git/info" ]; then
+  if [ -d "$proj_dir/.git" ]; then
+    mkdir -p "$proj_dir/.git/info"
     if ! grep -qxF "$pattern" "$exclude_file" 2>/dev/null; then
-      echo "$pattern" >> "$exclude_file"
+      if [ -s "$exclude_file" ] && [ -n "$(tail -c 1 "$exclude_file")" ]; then
+        printf '\n' >> "$exclude_file"
+      fi
+      printf '%s\n' "$pattern" >> "$exclude_file"
     fi
   fi
 }
@@ -226,7 +233,7 @@ cmd_status() {
 
   echo ""
   echo "[3] Local Project Overrides (<project>/.tool-versions & .opensource/)"
-  find_local_files | while read -r f; do
+  find_local_files | while IFS= read -r f; do
     rel="${f#"$GITHUBS_ROOT"/}"
     proj="${rel%/.tool-versions}"
     echo "  * $proj"
@@ -255,7 +262,7 @@ cmd_project() {
     echo "Usage: dev-toolchain project <project-name>" >&2
     exit 1
   fi
-  find_local_files | grep -i "$filter" | while read -r f; do
+  find_local_files | grep -iF -- "$filter" | while IFS= read -r f; do
     rel="${f#"$GITHUBS_ROOT"/}"
     echo "=== ${rel%/.tool-versions} ($rel) ==="
     cat "$f"
@@ -264,7 +271,7 @@ cmd_project() {
 }
 
 cmd_sync() {  # ---- 8
-  mkdir -p "$OPENSOURCE_DIR/in-use" "$OPENSOURCE_DIR/to-study"
+  mkdir -p "$OPENSOURCE_DIR/in-use"
   echo "==> Syncing global @oss repositories & bundles from $GLOBAL_FILE ..."
   each_oss "$GLOBAL_FILE" | while read -r domain name ref url; do
     if [ "$domain" = "study" ]; then
@@ -290,7 +297,7 @@ cmd_sync() {  # ---- 8
   done
 
   echo "==> Syncing project-specific @oss refs & .opensource/<name> symlinks ..."
-  find_local_files | while read -r f; do
+  find_local_files | while IFS= read -r f; do
     proj_dir="$(dirname "$f")"
     rel_proj="${proj_dir#"$GITHUBS_ROOT"/}"
     has_oss="$(each_oss "$f" | wc -l | tr -d ' ')"
@@ -314,7 +321,9 @@ cmd_sync() {  # ---- 8
 }
 
 cmd_help() {
-  cat <<'EOF'
+  lang_count="$(each_lang "$GLOBAL_FILE" | wc -l | tr -d ' ')"
+  oss_count="$(each_oss "$GLOBAL_FILE" | wc -l | tr -d ' ')"
+  cat <<EOF
 ==============================================================================
  🧰 dev-toolchain — macOS 언어 런타임(asdf) & 오픈소스(@oss) 통합 버전 매니저
 ==============================================================================
@@ -323,9 +332,9 @@ cmd_help() {
   dev-toolchain [명령어 또는 설치 플래그]
 
 1. 오픈소스(@oss) & 언어(.tool-versions) 조회·동기화 명령어:
-  dev-toolchain status           글로벌 SSOT(.tool-versions)의 언어 8종,
-                                 오픈소스 48종(@oss), 프로젝트별 로컬 규칙 전체 출력
-  dev-toolchain current          현재 디렉터리($PWD)에 적용되는 로컬 .tool-versions 확인
+  dev-toolchain status           글로벌 SSOT(.tool-versions)의 언어 ${lang_count}종,
+                                 오픈소스 ${oss_count}종(@oss), 프로젝트별 로컬 규칙 전체 출력
+  dev-toolchain current          현재 디렉터리(\$PWD)에 적용되는 로컬 .tool-versions 확인
   dev-toolchain project <이름>   이름이 일치하는 프로젝트의 로컬 .tool-versions 조회
   dev-toolchain sync             글로벌/로컬 .tool-versions의 @oss 목록 기준으로
                                  upstream/ 클론, bundles/<태그>.bundle, <태그>/ 폴더 및

@@ -7,7 +7,7 @@
 # status: draft
 # task: TASK-176
 # created_date: '2026-11-17'
-# updated_date: '2026-12-10'
+# updated_date: '2026-12-11'
 # ---
 # [왜] ~/githubs 의 저장소 배치 · 심볼릭 링크 · 실행 파일 목록이 머리와 셸 기록에만 있어, 새 머신에서 다시 맞추거나 어긋남을 찾기 어려웠다(TASK-176). 저장소별 담당도 기록할
 #   곳이 필요했다(TASK-179, decision-25).
@@ -246,7 +246,7 @@ def owner_of(ctx: Ctx, path: str) -> str:
     owners = load_repo_owners(ctx)
     raw = path if os.path.isabs(path) else os.path.join(ctx.root, path)
     candidates = {os.path.normpath(raw), os.path.realpath(raw)}
-    for rel in sorted(owners, key=lambda r: r.count("/"), reverse=True):  # ---- 5
+    for rel in sorted(owners, key=lambda r: (-r.count("/"), -len(r), r)):  # ---- 5
         base = os.path.join(ctx.root, rel)
         for b in {os.path.normpath(base), os.path.realpath(base)}:
             if any(c == b or c.startswith(b + os.sep) for c in candidates):
@@ -512,9 +512,14 @@ def write_file(path: str, text: str, dry: bool) -> None:
         return
     os.makedirs(os.path.dirname(path), exist_ok=True)
     tmp = path + ".tmp"
-    with open(tmp, "w", encoding="utf-8", newline="\n") as f:
-        f.write(text)
-    os.replace(tmp, path)
+    try:
+        with open(tmp, "w", encoding="utf-8", newline="\n") as f:
+            f.write(text)
+        os.replace(tmp, path)
+    except Exception:
+        if os.path.exists(tmp):
+            os.unlink(tmp)
+        raise
 
 
 def cmd_capture(ctx: Ctx, dry: bool) -> int:

@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-11'
 # ---
 # [왜] 진입점 · main.sh 의 저장소 · 브랜치 지정(override) 을 바꿀 때 기존 동작(멱등 · DRY_RUN · 실패 처리)이 깨지지 않았는지 POSIX sh 와 dash 양쪽에서
 #   지키려고. 대상을 만든 이유는 그 파일의 [왜] 에 있다.
@@ -49,6 +49,8 @@ Describe 'LANGTOOLCHAIN_REPO_URL / LANGTOOLCHAIN_BRANCH override (TASK-117.6)'  
       git init -q &&
       git config user.email test@example.com &&
       git config user.name test &&
+      git config commit.gpgsign false &&
+      git config tag.gpgsign false &&
       printf 'old, no main.sh\n' > README.txt &&
       git add README.txt &&
       git commit -qm "old: no main.sh" )

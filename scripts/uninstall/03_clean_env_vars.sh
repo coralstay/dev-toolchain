@@ -6,7 +6,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-11'
 # ---
 # [왜] 설치는 다른 셸에서 했을 수 있어, 지금 셸의 rc 파일만 지우면 다른 rc 에 쓴 줄이 남았다(TASK-66).
 # [동작] 입력: 알려진 rc 파일 전부(LT_KNOWN_RC_FILES) → 처리: 설치 4단계가 표식과 함께 쓴 줄을 찾아 지움 → 출력: 바뀐 rc 파일, 단계 로그
@@ -72,6 +72,14 @@ for rc_name in $LT_KNOWN_RC_FILES; do  # ---- 1
   # shellcheck disable=SC2086
   set -- $SED_ARGS
   unset IFS
+  CLEANED_TMP="$(mktemp)"
+  sed -E "$@" "$rc" > "$CLEANED_TMP"
+  if cmp -s "$CLEANED_TMP" "$rc"; then
+    rm -f "$CLEANED_TMP"
+    log "  Already clean (no changes)"
+    continue
+  fi
+  rm -f "$CLEANED_TMP"
   sed -E -i '.bak' "$@" "$rc"  # ---- 3
   log "  Backup preserved at ${rc}.bak"
   lt_report modified "$rc (removed asdf/build-flag lines, backup: ${rc}.bak)"

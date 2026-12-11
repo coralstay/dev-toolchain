@@ -6,7 +6,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-11'
 # ---
 # [왜] 단계 스크립트마다 같은 경로 · 버전 · 셸 처리 코드를 따로 쓰다 하드코딩 경로 버그가 반복됐다(TASK-57 · 61 · 65 · 70).
 # [동작] 입력: 단계 스크립트가 source 함 → 처리: 부작용 없는 POSIX sh 함수(asdf 데이터 경로 · Homebrew 접두사 · rc 파일 · 범위 읽기 · 다운로드 · 타임아웃
@@ -696,8 +696,12 @@ append_env_var() {
   # grep -q: no output, just an exit code. 2>/dev/null swallows the "no
   # such file" error the very first time this runs against a fresh rc file
   # (grep failing is also what makes `||` fall through to appending).
-  grep -q "$search" "$rc_file" 2>/dev/null ||
+  if ! grep -q "$search" "$rc_file" 2>/dev/null; then
+    if [ -s "$rc_file" ] && [ -n "$(tail -c 1 "$rc_file")" ]; then
+      printf '\n' >> "$rc_file"
+    fi
     printf '%s\n' "$line" >> "$rc_file"
+  fi
 }
 
 # prepend_env_var <rc_file> <search> <line>: like append_env_var, but
@@ -739,7 +743,12 @@ prepend_env_var() {
   # New line first, then the file's existing content, all written to a
   # temp file, then swapped into place — `cat` never edits a file in place
   # while also reading from it.
-  { printf '%s\n' "$line"; cat "$rc_file"; } > "$tmp"
+  {
+    printf '%s\n' "$line"
+    if [ -f "$rc_file" ]; then
+      cat "$rc_file"
+    fi
+  } > "$tmp"
   mv "$tmp" "$rc_file"
 }
 
@@ -784,7 +793,8 @@ read_scope() {
 ensure_asdf_on_path() {  # ---- 14
   # Default to asdf's own default data directory if the caller's
   # environment hasn't already set ASDF_DATA_DIR.
-  export ASDF_DATA_DIR="$(lt_asdf_data_dir)"
+  ASDF_DATA_DIR="$(lt_asdf_data_dir)"
+  export ASDF_DATA_DIR
   # Only prepend the shims directory if it isn't already on PATH — colons
   # bracket the check so a partial/substring match (e.g. a differently
   # named sibling directory) can't produce a false positive.
@@ -843,7 +853,10 @@ ensure_build_flags() {  # ---- 16
   local homebrew_prefix openssl_prefix readline_prefix sqlite_prefix
   local zlib_prefix prefixes
   homebrew_prefix="$(lt_homebrew_prefix)"
-  export PATH="$homebrew_prefix/opt/sqlite/bin:$PATH"
+  case ":$PATH:" in
+    *":$homebrew_prefix/opt/sqlite/bin:"*) ;;
+    *) export PATH="$homebrew_prefix/opt/sqlite/bin:$PATH" ;;
+  esac
   # One `brew --prefix` call for all four formulas (each spawns brew's own
   # Ruby interpreter, so four separate calls means four avoidable startups)
   # instead of one call per formula. Order matches the arguments, one prefix

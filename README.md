@@ -379,7 +379,7 @@ install.sh/uninstall.sh가 각각 어떤 phase를 순서대로 거치는지, uni
 | ---------------------------------------- | -------------------------------------------------------------------------------------------------------------- |
 | `install.sh` / `uninstall.sh`            | CLI(`dev-toolchain`, `dev-toolchain-uninstall`) 및 curl-pipe 진입점                                            |
 | `.tool-versions`                         | 글로벌 언어 런타임(asdf) + 오픈소스 카탈로그(`# @oss`) 단일 SSOT 명세                                          |
-| `scripts/oss_sync.sh`                    | 글로벌/로컬 `.tool-versions` 파싱 및 `opensource/{in-use,to-study}` 조회·동기화(`status`/`current`/`project`/`sync`) |
+| `scripts/oss_sync.sh`                    | 글로벌/로컬 `.tool-versions` 파싱 및 `opensource/in-use` 조회·동기화(`status`/`current`/`project`/`sync`) |
 | `scripts/workspace.py`                   | `~/githubs` 저장소 배치·심볼릭 링크를 `workspace/*.tsv`와 비교·복원·기록(`workspace status`/`link`/`bootstrap`/`capture`), 표준 라이브러리만 사용 |
 | `workspace/`                             | 저장소 배치(`repos.tsv`)와 심볼릭 링크(`links.tsv`) 목록 SSOT — `workspace capture`가 생성                     |
 | `scripts/install/`, `scripts/uninstall/` | 번호가 매겨진 phase 스크립트(00, 01, 02, ...) + 각각의 `main.sh`                                               |

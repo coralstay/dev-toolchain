@@ -158,7 +158,7 @@ def _is_auto_skipped_exec(rel_file: str) -> bool:
 def discover_candidates(githubs_root: str, repo_rels: list[str]) -> list[Candidate]:
     """Collect CLI candidates from repos.tsv repositories and opensource/in-use/*/current/bin/*."""
     found: list[Candidate] = []
-    for rel in sorted(repo_rels):
+    for rel in sorted(set(repo_rels)):
         if rel == "bin":
             continue
         repo_dir = os.path.join(githubs_root, rel)
@@ -252,6 +252,7 @@ def collect_bin_links(githubs_root: str) -> tuple[dict[str, str], set[str], set[
     if not os.path.isdir(bin_dir):
         return by_name, real_targets, rel_targets
 
+    root_norm = os.path.normpath(githubs_root)
     root_real = os.path.realpath(githubs_root)
     for fname in sorted(os.listdir(bin_dir)):
         full = os.path.join(bin_dir, fname)
@@ -263,8 +264,8 @@ def collect_bin_links(githubs_root: str) -> tuple[dict[str, str], set[str], set[
         if os.path.exists(full):
             real_targets.add(os.path.realpath(full))
         norm = os.path.normpath(joined)
-        if norm.startswith(githubs_root + os.sep):
-            rel_targets.add(os.path.relpath(norm, githubs_root))
+        if norm.startswith(root_norm + os.sep):
+            rel_targets.add(os.path.relpath(norm, root_norm))
         elif norm.startswith(root_real + os.sep):
             rel_targets.add(os.path.relpath(norm, root_real))
     return by_name, real_targets, rel_targets

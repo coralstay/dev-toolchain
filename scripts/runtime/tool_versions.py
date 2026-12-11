@@ -85,18 +85,32 @@ def set_runtime_version(text: str, runtime: str, version: str) -> tuple[str, str
         return f"{runtime} {version}\n", None
 
     lines = text.splitlines(keepends=True)
-    # 1) Replace existing runtime line in-place, preserving indentation and trailing comments.
+    # 1) Find every existing line for `runtime`. Updating the first match in-place
+    #    and dropping any redundant duplicate lines guarantees round-trip convergence
+    #    (`parse(set(t, r, v)).runtimes[r].version == v`) and idempotency.
+    matched_indices: list[tuple[int, re.Match[str]]] = []
     for i, line in enumerate(lines):
         stripped = line.strip()
         if not stripped or stripped.startswith("#"):
             continue
         match = _RUNTIME_LINE_RE.match(line.rstrip("\r\n"))
         if match and match.group(2) == runtime:
-            eol = line[len(line.rstrip("\r\n")) :] or "\n"
-            old_version = match.group(4)
-            new_line = f"{match.group(1)}{match.group(2)}{match.group(3)}{version}{match.group(5)}{eol}"
-            lines[i] = new_line
-            return "".join(lines), old_version
+            matched_indices.append((i, match))
+
+    if matched_indices:
+        first_idx, first_match = matched_indices[0]
+        _, last_match = matched_indices[-1]
+        line = lines[first_idx]
+        eol = line[len(line.rstrip("\r\n")) :] or "\n"
+        old_version = last_match.group(4)
+        new_line = (
+            f"{first_match.group(1)}{first_match.group(2)}"
+            f"{first_match.group(3)}{version}{first_match.group(5)}{eol}"
+        )
+        lines[first_idx] = new_line
+        for dup_idx, _ in reversed(matched_indices[1:]):
+            del lines[dup_idx]
+        return "".join(lines), old_version
 
     # 2) Not present yet: insert after the last existing runtime line,
     #    or right before the first `# @oss ` / `# @runtime-ignore ` block.

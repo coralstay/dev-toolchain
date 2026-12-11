@@ -6,7 +6,7 @@
 # status: draft
 # task: TASK-176
 # created_date: '2026-11-17'
-# updated_date: '2026-12-10'
+# updated_date: '2026-12-11'
 # ---
 # [왜] workspace 명령은 링크를 만들고 목록 파일을 다시 쓰는 등 머신 상태를 바꿔, 규칙이 바뀔 때 실제 홈을 망가뜨리지 않는지 기계로 지켜야 한다(TASK-176 · 179).
 # [동작] 준비: 임시 루트 · 가짜 HOME 에 목록 파일(repos · links · tools)과 저장소 · 링크를 만듦 → 실행: workspace.py 명령을 함수 · CLI 로 → 단언:
@@ -29,9 +29,13 @@ import os
 import shutil
 import subprocess
 import sys
+import unittest
 from pathlib import Path
 
-import pytest
+try:
+    import pytest
+except ImportError as exc:  # pragma: no cover - stdlib unittest discovery fallback
+    raise unittest.SkipTest("test_workspace.py requires pytest") from exc
 
 REPO = Path(__file__).resolve().parent.parent
 SCRIPT = REPO / "scripts" / "workspace.py"
