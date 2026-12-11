@@ -126,7 +126,7 @@ EOF
 }
 
 if [ "$#" -eq 0 ]; then  # ---- 3
-  set -- install.sh uninstall.sh scripts/lib.sh scripts/workspace.py
+  set -- install.sh uninstall.sh scripts/lib.sh scripts/workspace.py scripts/tools_audit.py
   for f in scripts/install/*.sh scripts/uninstall/*.sh scripts/runtime/*.py; do
     [ -f "$f" ] && set -- "$@" "$f"
   done

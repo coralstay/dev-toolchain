@@ -16,7 +16,7 @@
 # [확인] tests/test_workspace.py(66개 통과, 2026-12-10 bin 저장소 메타파일 제외 및 24개 저장소 등록 반영).
 # [한계] 표준 라이브러리 · 시스템 python3(3.9)만 쓴다. 다른 세션의 설치기가 링크를 되돌리면(krayctl) 다시 어긋난다 — 해결 방법 미정.
 # dev-toolchain workspace [status|link|bootstrap|capture] [--dry-run]
-# dev-toolchain workspace tools [status|install|capture] [--dry-run]
+# dev-toolchain workspace tools [status|install|capture|audit] [--dry-run]
 #
 #   status     목록과 지금 머신을 비교해 표로 출력(기본). 어긋남이 있으면 종료 코드 1
 #   link       목록에 있는데 없는 링크를 만든다. 대상이 다른 링크는 --force 일 때만 바꾼다
@@ -143,6 +143,10 @@ class Ctx:
     @property
     def tools_file(self) -> str:
         return os.path.join(self.manifest_dir, "tools.tsv")
+
+    @property
+    def tools_ignore_file(self) -> str:
+        return os.path.join(self.manifest_dir, "tools-ignore.tsv")
 
     def brew_prefix(self) -> str | None:
         """Homebrew 접두사(realpath). HOMEBREW_PREFIX, 없으면 'brew --prefix'. Homebrew 가 없으면 None."""
@@ -871,11 +875,37 @@ def cmd_tools_capture(ctx: Ctx, dry: bool) -> int:
     return 0
 
 
+def cmd_tools_audit(ctx: Ctx) -> int:
+    import tools_audit
+
+    repos = [rel for rel, _ in load_repos(ctx)]
+    try:
+        candidates, findings, registered, ignored = tools_audit.audit_workspace_bins(
+            ctx.root, repos, ctx.tools_ignore_file
+        )
+    except ValueError as exc:
+        raise ManifestError(str(exc)) from exc
+
+    print(
+        f"[tools audit] 후보 {len(candidates)} = bin 등록 {registered} + 명시적 제외 {ignored} "
+        f"(제외 목록: {ctx.to_manifest(ctx.tools_ignore_file)})"
+    )
+    for f in findings:
+        print(f"  {f.code:<15} {f.kind:<9} {f.key}  {f.detail}")
+    if not findings:
+        print("요약: OK — 미분류 CLI 후보 0, 낡은 제외 항목 0, bin/README.md 일치")
+        return 0
+    print(f"요약: 어긋남 {len(findings)}건 -> 확인 필요")
+    return 1
+
+
 def cmd_tools(ctx: Ctx, sub: str, dry: bool) -> int:
     if sub == "install":
         return cmd_tools_install(ctx, dry)
     if sub == "capture":
         return cmd_tools_capture(ctx, dry)
+    if sub == "audit":
+        return cmd_tools_audit(ctx)
     return cmd_tools_status(ctx)
 
 
@@ -906,7 +936,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="~/githubs/bin 명령과 선행 도구의 설치 목록(workspace/tools.tsv)",
         description="~/githubs/bin 명령과 선행 도구를 workspace/tools.tsv 목록과 비교·설치·기록한다",
     )
-    tsub = tp.add_subparsers(dest="tools_cmd", metavar="{status,install,capture}")
+    tsub = tp.add_subparsers(dest="tools_cmd", metavar="{status,install,capture,audit}")
     tsub.add_parser("status", parents=[common], help="행마다 OK/MISSING/WRONG-PROVIDER, bin/* 대조(기본). 어긋나면 종료 1")
     tsub.add_parser(
         "install",
@@ -914,6 +944,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="빠진 것만 설치: prereq 확인 -> brew -> cask -> uv tool -> dev-toolchain sync -> 저장소 빌드 -> link",
     )
     tsub.add_parser("capture", parents=[common], help="bin/* 실체로 명령 행을 다시 쓴다(prereq 행은 보존)")
+    tsub.add_parser(
+        "audit",
+        parents=[common],
+        help="전 저장소·@oss 의 표준 CLI 후보를 역방향 감사해 bin/ 누락·낡은 제외·bin/README 드리프트 검사 (어긋나면 종료 1)",
+    )
     return p
 
 
@@ -925,7 +960,7 @@ def main(argv: list | None = None) -> int:
     ctx = Ctx()
     cmd = args.cmd or "status"
     tools_cmd = getattr(args, "tools_cmd", None) or "status"
-    if dry and cmd not in ("status", "owner") and not (cmd == "tools" and tools_cmd == "status"):
+    if dry and cmd not in ("status", "owner") and not (cmd == "tools" and tools_cmd in ("status", "audit")):
         print("(dry-run: 아무것도 바꾸지 않습니다)")
     try:
         if cmd == "tools":

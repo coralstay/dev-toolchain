@@ -68,6 +68,9 @@ dev-toolchain workspace bootstrap
 # 지금 머신 상태를 목록 파일로 다시 기록
 dev-toolchain workspace capture
 
+# 전 저장소·@oss 의 CLI 후보를 역방향 감사 (bin/ 등록 누락 · 낡은 제외 · bin/README 일치 검사)
+dev-toolchain workspace tools audit
+
 # 전체 저장소 × asdf 런타임 매트릭스 조회 (workspace/repos.tsv 단일 SSOT 기준)
 dev-toolchain runtime matrix
 dev-toolchain runtime matrix --format markdown
