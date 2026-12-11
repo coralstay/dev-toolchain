@@ -104,7 +104,7 @@ nodejs lts
 pnpm 10.33.0
 java temurin-25.0.2+10.0.LTS
 gradle 9.4.1
-python 3.12.13
+python 3.14.11
 uv 0.12.9
 rust 1.94.0
 golang 1.26.1
@@ -122,7 +122,7 @@ golang 1.26.1
 ### 2계층: 프로젝트별 로컬 오버라이드 (`<project>/.tool-versions`)
 ```text
 # 예: freeride/doctree/.tool-versions
-python 3.12.13
+python 3.14.11
 uv 0.12.9
 # @oss python  ruff             0.16.5
 # @oss python  vulture          v2.16
@@ -259,7 +259,7 @@ git clone https://github.com/coralstay/dev-toolchain.git && cd dev-toolchain
 == Install list ==
   nodejs  lts
   pnpm    10.33.0
-  python  3.12.13
+  python  3.14.11
   rust    1.94.0
   golang  1.26.1
 
@@ -314,7 +314,7 @@ git clone https://github.com/coralstay/dev-toolchain.git && cd dev-toolchain
 | &nbsp;&nbsp;└ pnpm (동반)   | `10.33.0`                 |
 | ☕ Java (Temurin)           | `temurin-25.0.2+10.0.LTS` |
 | &nbsp;&nbsp;└ gradle (동반) | `9.4.1`                   |
-| 🐍 Python                   | `3.12.13`                 |
+| 🐍 Python                   | `3.14.11`                 |
 | 🦀 Rust                     | `1.94.0`                  |
 | 🐹 Go                       | `1.26.1`                  |
 

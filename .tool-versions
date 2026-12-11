@@ -15,7 +15,7 @@ nodejs lts
 pnpm 10.33.0
 java temurin-25.0.2+10.0.LTS
 gradle 9.4.1
-python 3.12.13
+python 3.14.11
 uv 0.12.9
 rust 1.94.0
 golang 1.26.1
@@ -55,7 +55,7 @@ golang 1.26.1
 # @oss sh      actionlint               v1.7.12      https://github.com/rhysd/actionlint.git
 # @oss sh      hyperfine                v1.20.0      https://github.com/sharkdp/hyperfine.git
 
-# --- python (Python 3.12 + uv) ---
+# --- python (Python 3.14 + uv) ---
 # @oss python  ruff                     0.16.5       https://github.com/astral-sh/ruff.git
 # @oss python  vulture                  v2.16        https://github.com/jendrikseipp/vulture.git
 # @oss python  sqlfluff                 4.3.0        https://github.com/sqlfluff/sqlfluff.git
