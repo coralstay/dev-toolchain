@@ -6,18 +6,21 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 설치 3단계에서 깐 빌드 의존 패키지를 제거 때 되돌려야 했다.
+#   참고: POSIX.1-2024(set -f 단어 분할 시 glob 차단).
 # [동작] 입력: lib.sh 의 LT_BUILD_DEPS → 처리: 해당 Homebrew 패키지 제거 → 출력: 단계 로그와 종료 코드
 # [확인] spec/remove_system_deps_spec.sh 3개(shellspec, sh · dash).
 # [한계] 다른 도구가 같은 패키지에 기대고 있는지는 보지 않는다.
+# shellcheck shell=dash
 # Removes the Homebrew build-dependency formulas (LT_BUILD_DEPS in lib.sh)
 # this tool installed for Python's C extensions — mirrors the install side's
 # 03_install_system_deps.sh.
 set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT_DIR
+# shellcheck disable=SC1091
 . "$SCRIPT_DIR/../lib.sh"
 # Same reasoning as every brew-touching install phase (see lib.sh): this
 # runs as its own process, so `brew` moments-old on PATH in some other
@@ -26,6 +29,8 @@ ensure_brew_on_path
 
 step "Phase 4: Removing system build dependencies (Homebrew)"
 
+set -f
+# shellcheck disable=SC2086
 for pkg in $LT_BUILD_DEPS; do
   # Only try to uninstall what's actually installed — brew would otherwise
   # just error on an already-absent formula. `&>` is a bash-only shorthand
@@ -42,6 +47,7 @@ for pkg in $LT_BUILD_DEPS; do
     fi
   fi
 done
+set +f
 
 # ======== 노트 ========
 # 1 설치된 것만 제거

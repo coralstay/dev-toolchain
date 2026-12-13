@@ -6,13 +6,14 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 처음 버전은 Homebrew 와 asdf 가 이미 있다고 가정해, 새 Mac 에서 'brew: command not found' · 'asdf: command not found' 로 바로
 #   실패했다.
 # [동작] 입력: 없음(머신 상태) → 처리: Homebrew · asdf 가 없으면 검증된 방식으로 설치(있으면 건너뜀) → 출력: 설치 로그, 실패 시 0 이 아닌 종료 코드
 # [확인] spec/bootstrap_asdf_spec.sh 4개(shellspec, sh · dash).
 # [한계] macOS · Homebrew 기준이다. 다른 단계가 먼저 돌았다고 가정하지 않는다(혼자 실행 가능).
+# shellcheck shell=dash
 # Ensures Homebrew and asdf itself are present. Both of these steps were
 # missing entirely in the original version of this tool — a fresh Mac with
 # neither pre-installed would fail immediately with "brew: command not
@@ -25,6 +26,7 @@ set -eu
 # always invokes this script by path (POSIX sh has no BASH_SOURCE).
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT_DIR
+# shellcheck disable=SC1091
 . "$SCRIPT_DIR/../lib.sh"
 
 # Pinned to a specific Homebrew/install commit rather than the floating
@@ -91,7 +93,7 @@ ensure_brew_on_path
 #   the checksum comparison fails.
 #######################################
 fetch_verified_homebrew_installer() {
-  local dest="$1" actual_sha256
+  local dest="$1" actual_sha256=""
   curl -fsSL --proto '=https' --proto-redir '=https' --tlsv1.2 \
     --max-time "$LT_DOWNLOAD_TIMEOUT" -o "$dest" "$HOMEBREW_INSTALL_URL" || return 1  # ---- 4
   actual_sha256="$(shasum -a 256 "$dest" | awk '{print $1}')"  # ---- 5
@@ -126,16 +128,16 @@ fetch_verified_homebrew_installer() {
 #   verification failed first.
 #######################################
 run_homebrew_installer() {
-  local dest status
+  local dest="" installer_exit_code=0
   dest="$(mktemp)"
   if fetch_verified_homebrew_installer "$dest"; then
     NONINTERACTIVE=1 bash "$dest"  # ---- 7
-    status=$?
+    installer_exit_code=$?
   else
-    status=1
+    installer_exit_code=1
   fi
   rm -f "$dest"
-  return "$status"
+  return "$installer_exit_code"
 }
 
 # install_homebrew_if_missing (m-8): extracted so this script's own

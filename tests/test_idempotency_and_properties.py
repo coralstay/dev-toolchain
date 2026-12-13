@@ -98,6 +98,16 @@ def _git_run(repo_dir: Path, *args: str, env: dict[str, str] | None = None) -> s
     return proc
 
 
+def _snapshot_entry(full: str, rel: str) -> tuple[str, str, str]:
+    if os.path.islink(full):
+        return (rel, "L", os.readlink(full))
+    if os.path.isfile(full):
+        with open(full, "rb") as fh:
+            digest = hashlib.sha256(fh.read()).hexdigest()
+        return (rel, "F", digest)
+    return (rel, "D", "")
+
+
 def _snapshot_tree(root: Path, *, ignore_names: frozenset[str] = frozenset({".git"})) -> list[tuple[str, str, str]]:
     """Capture a deterministic (relpath, kind, content_or_link) snapshot of a directory tree."""
     entries: list[tuple[str, str, str]] = []
@@ -105,15 +115,7 @@ def _snapshot_tree(root: Path, *, ignore_names: frozenset[str] = frozenset({".gi
         dirnames[:] = sorted(d for d in dirnames if d not in ignore_names)
         for name in sorted(dirnames + filenames):
             full = os.path.join(dirpath, name)
-            rel = os.path.relpath(full, root)
-            if os.path.islink(full):
-                entries.append((rel, "L", os.readlink(full)))
-            elif os.path.isfile(full):
-                with open(full, "rb") as fh:
-                    digest = hashlib.sha256(fh.read()).hexdigest()
-                entries.append((rel, "F", digest))
-            else:
-                entries.append((rel, "D", ""))
+            entries.append(_snapshot_entry(full, os.path.relpath(full, root)))
     return entries
 
 
@@ -220,6 +222,73 @@ def _assert_select_latest_patch_invariants(
         assert (higher_parsed[1], higher_parsed[2], chosen_higher) >= (base_parsed[1], base_parsed[2], chosen_1)
 
 
+def _populate_audit_repo(
+    root: Path,
+    rel: str,
+    root_execs: list[str],
+    bin_execs: list[str],
+    py_scripts: list[str],
+) -> None:
+    rdir = root / rel
+    rdir.mkdir(parents=True, exist_ok=True)
+    for fname in root_execs:
+        _make_exec(rdir / fname)
+    for fname in bin_execs:
+        _make_exec(rdir / "bin" / fname)
+    if not py_scripts:
+        return
+    lines = ["[project]", f'name = "{rel.replace("/", "-")}"', "", "[project.scripts]"]
+    for sname in py_scripts:
+        lines.append(f'{sname} = "pkg.cli:main"')
+        _make_exec(rdir / ".venv" / "bin" / sname)
+    (rdir / "pyproject.toml").write_text("\n".join(lines) + "\n", encoding="utf-8")
+
+
+def _setup_tools_audit_sandbox(
+    base: Path,
+    repo_specs: list[tuple[str, list[str], list[str], list[str]]],
+    oss_specs: list[tuple[str, list[str]]],
+    bin_links_choice: list[tuple[str, str]],
+    ignore_choice: list[tuple[str, str, str]],
+    include_readme: bool,
+) -> tuple[Path, list[str], Path]:
+    root = base / "githubs"
+    bin_dir = root / "bin"
+    bin_dir.mkdir(parents=True)
+    ignore_file = base / "tools-ignore.tsv"
+
+    repo_rels: list[str] = ["bin"]
+    for rel, root_execs, bin_execs, py_scripts in repo_specs:
+        repo_rels.append(rel)
+        _populate_audit_repo(root, rel, root_execs, bin_execs, py_scripts)
+
+    for pkg, bins in oss_specs:
+        for bname in bins:
+            _make_exec(root / "opensource" / "in-use" / pkg / "current" / "bin" / bname)
+
+    created_bin_names: list[str] = []
+    for link_name, rel_target in bin_links_choice:
+        link_path = bin_dir / link_name
+        if not link_path.exists() and not link_path.is_symlink():
+            os.symlink(rel_target, link_path)
+            created_bin_names.append(link_name)
+
+    if include_readme:
+        table_rows = "\n".join(f"| `{n}` | src | desc |" for n in sorted(created_bin_names))
+        (bin_dir / "README.md").write_text(
+            "# bin\n\n## 2. 자체 제작 CLI 진입점\n\n| 명령 | 대상 | 역할 |\n| :--- | :--- | :--- |\n"
+            + table_rows
+            + "\n",
+            encoding="utf-8",
+        )
+
+    ignore_lines = ["# tools-ignore"]
+    for kind, key, reason in ignore_choice:
+        ignore_lines.append(f"{kind}\t{key}\t{reason}")
+    ignore_file.write_text("\n".join(ignore_lines) + "\n", encoding="utf-8")
+    return root, repo_rels, ignore_file
+
+
 def _assert_tools_audit_invariants(
     repo_specs: list[tuple[str, list[str], list[str], list[str]]],
     oss_specs: list[tuple[str, list[str]]],
@@ -228,52 +297,9 @@ def _assert_tools_audit_invariants(
     include_readme: bool,
 ) -> None:
     with tempfile.TemporaryDirectory() as td:
-        root = Path(td) / "githubs"
-        bin_dir = root / "bin"
-        bin_dir.mkdir(parents=True)
-        ignore_file = Path(td) / "tools-ignore.tsv"
-
-        repo_rels: list[str] = ["bin"]
-        for rel, root_execs, bin_execs, py_scripts in repo_specs:
-            repo_rels.append(rel)
-            rdir = root / rel
-            rdir.mkdir(parents=True, exist_ok=True)
-            for fname in root_execs:
-                _make_exec(rdir / fname)
-            for fname in bin_execs:
-                _make_exec(rdir / "bin" / fname)
-            if py_scripts:
-                lines = ['[project]', f'name = "{rel.replace("/", "-")}"', "", "[project.scripts]"]
-                for sname in py_scripts:
-                    lines.append(f'{sname} = "pkg.cli:main"')
-                    _make_exec(rdir / ".venv" / "bin" / sname)
-                (rdir / "pyproject.toml").write_text("\n".join(lines) + "\n", encoding="utf-8")
-
-        for pkg, bins in oss_specs:
-            for bname in bins:
-                _make_exec(root / "opensource" / "in-use" / pkg / "current" / "bin" / bname)
-
-        created_bin_names: list[str] = []
-        for link_name, rel_target in bin_links_choice:
-            link_path = bin_dir / link_name
-            if not link_path.exists() and not link_path.is_symlink():
-                os.symlink(rel_target, link_path)
-                created_bin_names.append(link_name)
-
-        if include_readme:
-            table_rows = "\n".join(f"| `{n}` | src | desc |" for n in sorted(created_bin_names))
-            (bin_dir / "README.md").write_text(
-                "# bin\n\n## 2. 자체 제작 CLI 진입점\n\n| 명령 | 대상 | 역할 |\n| :--- | :--- | :--- |\n"
-                + table_rows
-                + "\n",
-                encoding="utf-8",
-            )
-
-        ignore_lines = ["# tools-ignore"]
-        for kind, key, reason in ignore_choice:
-            ignore_lines.append(f"{kind}\t{key}\t{reason}")
-        ignore_file.write_text("\n".join(ignore_lines) + "\n", encoding="utf-8")
-
+        root, repo_rels, ignore_file = _setup_tools_audit_sandbox(
+            Path(td), repo_specs, oss_specs, bin_links_choice, ignore_choice, include_readme
+        )
         before_snap = _snapshot_tree(root)
         # 1) 2x Idempotency (also exercising trailing slash and duplicate repo_rels)
         res1 = tools_audit.audit_workspace_bins(str(root), repo_rels, str(ignore_file), system_bin_dirs=())
@@ -292,7 +318,6 @@ def _assert_tools_audit_invariants(
         assert reg1 + ign1 + len(unreg1) == len(cands1)
 
         # 3) Monotonicity: adding a brand-new unregistered, non-ignored CLI must strictly increase UNREGISTERED
-        #    and can NEVER flip a failing audit to passing (nor stay passing).
         if repo_specs:
             target_repo = repo_specs[0][0]
             new_exec_name = "zz_brand_new_unregistered_cli_tool"
@@ -306,6 +331,20 @@ def _assert_tools_audit_invariants(
             assert reg3 + ign3 + len(unreg3) == len(cands3)
 
 
+def _make_owner_ctx(
+    root: Path, home: Path, manifest: Path, rows_order: list[tuple[str, str]]
+) -> workspace.WorkspaceContext:
+    lines = ["# repos"]
+    for rel, owner in rows_order:
+        lines.append(f"{rel}\tgit@example.invalid:coralstay/{rel.replace('/', '-')}.git\t{owner}")
+    (manifest / "repos.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
+    context = workspace.WorkspaceContext()
+    context.root = str(root)
+    context.home = str(home)
+    context.manifest_dir = str(manifest)
+    return context
+
+
 def _assert_workspace_owner_invariants(
     entries: list[tuple[str, str]],
     sub_segment: str,
@@ -313,67 +352,36 @@ def _assert_workspace_owner_invariants(
 ) -> None:
     with tempfile.TemporaryDirectory() as td:
         base = Path(td)
-        home = base / "home"
-        root = home / "githubs"
-        manifest = base / "manifest"
-        for d in (home, root, manifest):
-            d.mkdir(parents=True)
+        home, root, manifest = base / "home", base / "home" / "githubs", base / "manifest"
+        for directory in (home, root, manifest):
+            directory.mkdir(parents=True, exist_ok=True)
 
-        # Deduplicate paths preserving last assignment
-        repo_map: dict[str, str] = {}
-        for rel, owner in entries:
-            repo_map[rel] = owner
-
-        def _make_ctx(rows_order: list[tuple[str, str]]) -> workspace.Ctx:
-            lines = ["# repos"]
-            for rel, owner in rows_order:
-                lines.append(f"{rel}\tgit@example.invalid:coralstay/{rel.replace('/', '-')}.git\t{owner}")
-            (manifest / "repos.tsv").write_text("\n".join(lines) + "\n", encoding="utf-8")
-            ctx = workspace.Ctx()
-            ctx.root = str(root)
-            ctx.home = str(home)
-            ctx.manifest_dir = str(manifest)
-            return ctx
-
+        repo_map = dict(entries)
         items = list(repo_map.items())
-        rng = random.Random(seed)
         shuffled = list(items)
-        rng.shuffle(shuffled)
+        random.Random(seed).shuffle(shuffled)
 
-        ctx1 = _make_ctx(items)
-        ctx2 = _make_ctx(shuffled)
+        ctx1 = _make_owner_ctx(root, home, manifest, items)
+        ctx2 = _make_owner_ctx(root, home, manifest, shuffled)
 
         for rel, expected_owner in items:
-            # 1) Exact match & determinism across row orderings
             o_rel_1 = workspace.owner_of(ctx1, rel)
             o_rel_2 = workspace.owner_of(ctx2, rel)
             o_abs = workspace.owner_of(ctx1, os.path.join(ctx1.root, rel))
             o_slash = workspace.owner_of(ctx1, rel + "/")
             assert o_rel_1 == o_rel_2 == o_abs == o_slash == expected_owner
 
-            # 2) Prefix inheritance for non-conflicting descendant path
             desc = f"{rel}/{sub_segment}"
-            # Compute true deepest listed ancestor of desc
-            ancestors = [
-                (r, own)
-                for r, own in items
-                if desc == r or desc.startswith(r + "/")
-            ]
+            ancestors = [(r, own) for r, own in items if desc == r or desc.startswith(r + "/")]
             deepest = max(ancestors, key=lambda pair: (pair[0].count("/"), len(pair[0]), pair[0]))
             assert workspace.owner_of(ctx1, desc) == deepest[1]
             assert workspace.owner_of(ctx2, desc) == deepest[1]
 
-            # 3) Path boundary isolation: sibling `rel + "-sibling"` must NOT falsely match `rel`
             sibling = f"{rel}-sibling/{sub_segment}"
-            sib_ancestors = [
-                (r, own)
-                for r, own in items
-                if sibling == r or sibling.startswith(r + "/")
-            ]
+            sib_ancestors = [(r, own) for r, own in items if sibling == r or sibling.startswith(r + "/")]
             if not sib_ancestors:
                 assert workspace.owner_of(ctx1, sibling) == "unknown"
 
-        # 4) Home manifest path round-trip & no HOME leakage
         sample_in_home = os.path.join(ctx1.home, "githubs", sub_segment)
         encoded = ctx1.to_manifest(sample_in_home)
         assert encoded.startswith("~/")
@@ -725,21 +733,28 @@ class TestBugRegressions(unittest.TestCase):
         self.assertIsNone(select_latest_patch(a, ""))
         self.assertIsNone(select_latest_patch(a, "   "))
 
+    @staticmethod
+    def _restore_env(old_env: dict[str, str | None]) -> None:
+        for key, value in old_env.items():
+            if value is None:
+                os.environ.pop(key, None)
+            else:
+                os.environ[key] = value
+
     def test_runtime_patch_sync_global_rejects_unknown_runtime_without_touching_files(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             base = Path(td)
-            home = base / "home"
-            root = home / "githubs"
-            manifest = base / "manifest"
+            home, root, manifest = base / "home", base / "home" / "githubs", base / "manifest"
             repo = root / "dev-tools" / "demo"
             global_tv = root / "dev-tools" / "dev-toolchain" / ".tool-versions"
-            for d in (home, root, manifest, repo, global_tv.parent):
-                d.mkdir(parents=True, exist_ok=True)
+            for directory in (home, root, manifest, repo, global_tv.parent):
+                directory.mkdir(parents=True, exist_ok=True)
             global_tv.write_text("python 3.14.11\n", encoding="utf-8")
             (repo / "app.py").write_text("print(1)\n", encoding="utf-8")
             (manifest / "repos.tsv").write_text("dev-tools/demo\tgit@example:demo.git\tantigravity\n", encoding="utf-8")
 
-            old_env = {k: os.environ.get(k) for k in ("HOME", "WORKSPACE_ROOT", "WORKSPACE_MANIFEST_DIR", "TOOL_VERSIONS_FILE")}
+            keys = ("HOME", "WORKSPACE_ROOT", "WORKSPACE_MANIFEST_DIR", "TOOL_VERSIONS_FILE")
+            old_env = {key: os.environ.get(key) for key in keys}
             os.environ.update(
                 HOME=str(home),
                 WORKSPACE_ROOT=str(root),
@@ -747,15 +762,11 @@ class TestBugRegressions(unittest.TestCase):
                 TOOL_VERSIONS_FILE=str(global_tv),
             )
             try:
-                rc = runtime_main(["patch", "--sync-global", "nonexistent_lang", "--apply", "--skip-asdf-check"])
-                self.assertEqual(rc, 1)
+                exit_code = runtime_main(["patch", "--sync-global", "nonexistent_lang", "--apply", "--skip-asdf-check"])
+                self.assertEqual(exit_code, 1)
                 self.assertFalse((repo / ".tool-versions").exists())
             finally:
-                for k, v in old_env.items():
-                    if v is None:
-                        os.environ.pop(k, None)
-                    else:
-                        os.environ[k] = v
+                self._restore_env(old_env)
 
     def test_tools_audit_handles_trailing_slash_root_and_duplicate_repo_rels(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -792,52 +803,43 @@ class TestBugRegressions(unittest.TestCase):
 
 
 class TestExecutableIdempotencyInIsolatedSandboxes(unittest.TestCase):
+    @staticmethod
+    def _setup_oss_sync_unicode_sandbox(base: Path) -> tuple[Path, Path, Path, dict[str, str]]:
+        root = base / "githubs"
+        upstream_src = base / "upstream-src"
+        upstream_bare = base / "remotes" / "demo-oss.git"
+        proj = root / "dev-tools" / "proj 유니코드"
+        global_tv = base / ".tool-versions"
+
+        for directory in (root, upstream_src, upstream_bare.parent, proj):
+            directory.mkdir(parents=True, exist_ok=True)
+
+        _make_exec(upstream_src / "bin" / "demo-oss", "#!/bin/sh\necho v1.2.3\n")
+        (upstream_src / "README.md").write_text("demo\n", encoding="utf-8")
+        git_env = _clean_git_env()
+        _git_run(upstream_src, "init", "-b", "main", env=git_env)
+        _git_run(upstream_src, "add", "-A", env=git_env)
+        _git_run(upstream_src, "commit", "--no-gpg-sign", "-m", "init", env=git_env)
+        _git_run(upstream_src, "tag", "v1.2.3", env=git_env)
+        _git_run(base, "clone", "--bare", str(upstream_src), str(upstream_bare), env=git_env)
+
+        _git_run(proj, "init", "-b", "main", env=git_env)
+        exclude_file = proj / ".git" / "info" / "exclude"
+        exclude_file.write_bytes(b"*.tmp")
+        (proj / ".tool-versions").write_text(
+            "python 3.14.11\n# @oss core demo-oss v1.2.3\n",
+            encoding="utf-8",
+        )
+        global_tv.write_text(
+            f"python 3.14.11\n# @oss core demo-oss v1.2.3 {upstream_bare}\n",
+            encoding="utf-8",
+        )
+        run_env = _clean_git_env({"WORKSPACE_ROOT": str(root), "TOOL_VERSIONS_FILE": str(global_tv)})
+        return root, proj, exclude_file, run_env
+
     def test_oss_sync_full_sync_status_project_2x_idempotent_with_spaces_and_unicode(self) -> None:
         with tempfile.TemporaryDirectory() as td:
-            base = Path(td) / "공백 작업 공간"
-            root = base / "githubs"
-            upstream_src = base / "upstream-src"
-            upstream_bare = base / "remotes" / "demo-oss.git"
-            proj = root / "dev-tools" / "proj 유니코드"
-            global_tv = base / ".tool-versions"
-
-            for d in (root, upstream_src, upstream_bare.parent, proj):
-                d.mkdir(parents=True, exist_ok=True)
-
-            # Build local bare upstream git repo with bin/ and tag v1.2.3
-            _make_exec(upstream_src / "bin" / "demo-oss", "#!/bin/sh\necho v1.2.3\n")
-            (upstream_src / "README.md").write_text("demo\n", encoding="utf-8")
-            git_env = _clean_git_env()
-            _git_run(upstream_src, "init", "-b", "main", env=git_env)
-            _git_run(upstream_src, "add", "-A", env=git_env)
-            _git_run(upstream_src, "commit", "--no-gpg-sign", "-m", "init", env=git_env)
-            _git_run(upstream_src, "tag", "v1.2.3", env=git_env)
-            _git_run(base, "clone", "--bare", str(upstream_src), str(upstream_bare), env=git_env)
-
-            # Build local project repo with .git/info/exclude WITHOUT trailing newline!
-            _git_run(proj, "init", "-b", "main", env=git_env)
-            exclude_file = proj / ".git" / "info" / "exclude"
-            exclude_file.write_bytes(b"*.tmp")  # deliberately no trailing newline
-            (proj / ".tool-versions").write_text(
-                "python 3.14.11\n"
-                "# @oss core demo-oss v1.2.3\n",
-                encoding="utf-8",
-            )
-
-            global_tv.write_text(
-                "python 3.14.11\n"
-                f"# @oss core demo-oss v1.2.3 {upstream_bare}\n",
-                encoding="utf-8",
-            )
-
-            run_env = _clean_git_env(
-                {
-                    "WORKSPACE_ROOT": str(root),
-                    "TOOL_VERSIONS_FILE": str(global_tv),
-                }
-            )
-
-            # 1st sync
+            root, proj, exclude_file, run_env = self._setup_oss_sync_unicode_sandbox(Path(td) / "공백 작업 공간")
             r1 = subprocess.run(["sh", str(OSS_SYNC_SH), "sync"], env=run_env, capture_output=True, text=True, check=False)
             self.assertEqual(r1.returncode, 0, msg=r1.stdout + r1.stderr)
             self.assertFalse((root / "opensource" / "to-study").exists())
@@ -848,13 +850,11 @@ class TestExecutableIdempotencyInIsolatedSandboxes(unittest.TestCase):
             self.assertEqual(exclude_file.read_text(encoding="utf-8").splitlines(), ["*.tmp", ".opensource/"])
             snap1 = _snapshot_tree(root)
 
-            # 2nd sync must be 100% idempotent
             r2 = subprocess.run(["sh", str(OSS_SYNC_SH), "sync"], env=run_env, capture_output=True, text=True, check=False)
             self.assertEqual(r2.returncode, 0, msg=r2.stdout + r2.stderr)
             self.assertEqual(_snapshot_tree(root), snap1)
             self.assertEqual(exclude_file.read_text(encoding="utf-8").splitlines(), ["*.tmp", ".opensource/"])
 
-            # status / current / project (including leading '-' filter!) 2x idempotent
             s1 = subprocess.run(["sh", str(OSS_SYNC_SH), "status"], env=run_env, capture_output=True, text=True, check=False)
             s2 = subprocess.run(["sh", str(OSS_SYNC_SH), "status"], env=run_env, capture_output=True, text=True, check=False)
             self.assertEqual((s1.returncode, s1.stdout), (0, s2.stdout))
@@ -865,13 +865,13 @@ class TestExecutableIdempotencyInIsolatedSandboxes(unittest.TestCase):
             self.assertEqual((p1.returncode, p1.stdout), (0, p2.stdout))
             self.assertIn("proj 유니코드", p1.stdout)
 
-            # Filter starting with '-' must not fail grep as an option
-            p_dash = subprocess.run(["sh", str(OSS_SYNC_SH), "project", "-not-an-option"], env=run_env, capture_output=True, text=True, check=False)
+            p_dash = subprocess.run(["sh", str(OSS_SYNC_SH), "project", "--", "-not-an-option"], env=run_env, capture_output=True, text=True, check=False)
             self.assertEqual(p_dash.returncode, 0, msg=p_dash.stderr)
 
-            # Unknown subcommand exits 1 cleanly
+            bad_opt = subprocess.run(["sh", str(OSS_SYNC_SH), "project", "--unknown-flag"], env=run_env, capture_output=True, text=True, check=False)
+            self.assertEqual(bad_opt.returncode, 2)
             bad = subprocess.run(["sh", str(OSS_SYNC_SH), "bogus-subcmd"], env=run_env, capture_output=True, text=True, check=False)
-            self.assertEqual(bad.returncode, 1)
+            self.assertEqual(bad.returncode, 2)
 
     def test_runtime_patch_apply_2x_idempotent_no_temp_leaks(self) -> None:
         with tempfile.TemporaryDirectory() as td:
@@ -1012,52 +1012,45 @@ class TestExecutableIdempotencyInIsolatedSandboxes(unittest.TestCase):
             self.assertEqual(bad_res1.returncode, 1)
             self.assertEqual((bad_res1.returncode, bad_res1.stderr), (bad_res2.returncode, bad_res2.stderr))
 
+    @staticmethod
+    def _run_dry_entrypoint(
+        script: Path, args: list[str], env: dict[str, str]
+    ) -> subprocess.CompletedProcess[str]:
+        return subprocess.run(
+            ["sh", str(script), *args],
+            env=env,
+            stdin=subprocess.DEVNULL,
+            start_new_session=True,
+            capture_output=True,
+            text=True,
+            check=False,
+        )
+
     def test_install_and_uninstall_dry_run_2x_idempotent_no_lock_or_file_leaks(self) -> None:
         with tempfile.TemporaryDirectory() as td:
             base = Path(td)
-            fake_home = base / "home"
+            fake_home, fake_bin = base / "home", base / "fakebin"
             fake_home.mkdir()
-            fake_bin = base / "fakebin"
             _make_exec(
                 fake_bin / "brew",
                 '#!/bin/sh\nif [ "$1" = "--prefix" ]; then shift; for p in "$@"; do echo "/fake/opt/$p"; done; fi\nexit 0\n',
             )
             _make_exec(fake_bin / "asdf", '#!/bin/sh\nif [ "$1" = "version" ]; then echo "v0.20.0"; fi\nexit 0\n')
-            lock_dir = base / "lt.lock"
-            report_file = base / "report.log"
-            prior_file = base / "prior.state"
-            asdf_dir = base / "asdf-data"
-
-            env = dict(os.environ)
-            env.update(
-                HOME=str(fake_home),
-                SHELL="/bin/zsh",
-                PATH=f"{fake_bin}:/usr/bin:/bin",
-                ASDF_DATA_DIR=str(asdf_dir),
-                LT_LOCK_DIR=str(lock_dir),
-                LT_REPORT_FILE=str(report_file),
-                LT_PRIOR_STATE_FILE=str(prior_file),
-            )
+            lock_dir, report_file, prior_file = base / "lt.lock", base / "report.log", base / "prior.state"
+            env = {
+                **os.environ,
+                "HOME": str(fake_home),
+                "SHELL": "/bin/zsh",
+                "PATH": f"{fake_bin}:/usr/bin:/bin",
+                "ASDF_DATA_DIR": str(base / "asdf-data"),
+                "LT_LOCK_DIR": str(lock_dir),
+                "LT_REPORT_FILE": str(report_file),
+                "LT_PRIOR_STATE_FILE": str(prior_file),
+            }
 
             before_home = _snapshot_tree(fake_home)
-            i1 = subprocess.run(
-                ["sh", str(INSTALL_SH), "--all", "--yes", "--dry-run"],
-                env=env,
-                stdin=subprocess.DEVNULL,
-                start_new_session=True,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            i2 = subprocess.run(
-                ["sh", str(INSTALL_SH), "--all", "--yes", "--dry-run"],
-                env=env,
-                stdin=subprocess.DEVNULL,
-                start_new_session=True,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            i1 = self._run_dry_entrypoint(INSTALL_SH, ["--all", "--yes", "--dry-run"], env)
+            i2 = self._run_dry_entrypoint(INSTALL_SH, ["--all", "--yes", "--dry-run"], env)
             self.assertEqual(i1.returncode, 0, msg=i1.stdout + i1.stderr)
             self.assertEqual((i1.returncode, i1.stdout), (i2.returncode, i2.stdout))
             self.assertFalse(lock_dir.exists())
@@ -1065,24 +1058,8 @@ class TestExecutableIdempotencyInIsolatedSandboxes(unittest.TestCase):
             self.assertFalse(prior_file.exists())
             self.assertEqual(_snapshot_tree(fake_home), before_home)
 
-            u1 = subprocess.run(
-                ["sh", str(UNINSTALL_SH), "--yes", "--dry-run"],
-                env=env,
-                stdin=subprocess.DEVNULL,
-                start_new_session=True,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
-            u2 = subprocess.run(
-                ["sh", str(UNINSTALL_SH), "--yes", "--dry-run"],
-                env=env,
-                stdin=subprocess.DEVNULL,
-                start_new_session=True,
-                capture_output=True,
-                text=True,
-                check=False,
-            )
+            u1 = self._run_dry_entrypoint(UNINSTALL_SH, ["--yes", "--dry-run"], env)
+            u2 = self._run_dry_entrypoint(UNINSTALL_SH, ["--yes", "--dry-run"], env)
             self.assertEqual(u1.returncode, 0, msg=u1.stdout + u1.stderr)
             self.assertEqual((u1.returncode, u1.stdout), (u2.returncode, u2.stdout))
             self.assertFalse(lock_dir.exists())

@@ -6,19 +6,22 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 런타임 컴파일이 가장 오래 걸리고, 하나가 실패하면 나머지 설치까지 멈췄다.
+#   참고: Release It! 2e(부분 실패 격리 · Bulkhead), POSIX.1-2024(trap EXIT 임시 파일 정리).
 # [동작] 입력: 선택 파일 → 처리: asdf · 빌드 플래그를 스스로 잡고 언어마다 asdf install, 실패한 언어는 모아 두고 계속 → 출력: 단계 로그, 실패가 있으면 0 이 아닌 종료
 #   코드
 # [확인] spec/install_runtimes_spec.sh 3개(shellspec, sh · dash).
 # [한계] 실제 컴파일 시간 · 네트워크에 기댄다. 테스트는 asdf 를 흉내 내므로 실제 빌드 실패 종류는 덮지 않는다.
+# shellcheck shell=dash
 # The slow part: compiles/installs each selected language runtime via asdf.
 # Ensures asdf/shims + build flags itself instead of trusting phase 04's rc
 # file edits to already be sourced into this process.
 set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT_DIR
+# shellcheck disable=SC1091
 . "$SCRIPT_DIR/../lib.sh"
 # `asdf install` needs `asdf` itself on PATH ...
 ensure_asdf_on_path
@@ -46,6 +49,7 @@ step "Phase 5: Installing language runtimes (this can take a while)"
 FAILED=""
 EACH_TOOL_TMP="$(mktemp)"
 readonly EACH_TOOL_TMP
+trap 'rm -f "$EACH_TOOL_TMP"' EXIT
 each_tool "$CONFIG_FILE" > "$EACH_TOOL_TMP"
 while read -r plugin version <&3; do
   log "Installing $plugin $version ..."

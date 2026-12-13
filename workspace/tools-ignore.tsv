@@ -14,6 +14,7 @@ oss	fzf-preview.sh	fzf 내부 미리보기 헬퍼 스크립트 (직접 호출 �
 pyproject	freeride/doctree:doctree	freeride 도서·실습 도메인 전용 컨트롤러 (전역 횡단 도구 아님)
 pyproject	freeride/handcrafted-python:hc	handcrafted-python 저장소 전용 파이프라인 CLI (전역 횡단 도구 아님)
 repo	dev-tools/ebpf-wire-to-code-tracer/kray_proto_dissector.py	Wireshark 프로토콜 분석 보조 스크립트 (직접 호출 CLI 아님)
+repo	dev-tools/ebpf-wire-to-code-tracer/kray_sla_benchmark.py	ebpf-wire-to-code-tracer 전용 Linux BPF/SLA 벤치마크 스크립트 (전역 횡단 도구 아님)
 repo	dev-tools/ebpf-wire-to-code-tracer/tracer_agent.py	원격 Linux 타겟 호스트 전용 트레이서 에이전트
 repo	dev-tools/omnivim/bin/check	omnivim 편집 드릴 전용 채점기 (전역 횡단 도구 아님)
 repo	dev-tools/omnivim/bin/omnivim	omnivim 편집 드릴 전용 CLI (전역 횡단 도구 아님)

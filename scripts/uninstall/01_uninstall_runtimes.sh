@@ -6,18 +6,21 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 설치한 런타임을 지울 때 이 도구가 깐 것과 사용자가 원래 갖고 있던 것을 구분하지 않으면 남의 런타임까지 지울 수 있었다.
+#   참고: POSIX.1-2024(trap EXIT 임시 디렉터리 정리 · dash local 초기화), Release It! 2e.
 # [동작] 입력: .tool-versions · 로컬 핀 기록 → 처리: asdf 를 스스로 PATH 에 넣고 목록의 런타임을 asdf uninstall → 출력: 단계 로그와 종료 코드
 # [확인] spec/uninstall_runtimes_spec.sh 4개(shellspec, sh · dash).
 # [한계] 목록에 없는 런타임은 지우지 않는다(의도).
+# shellcheck shell=dash
 # Uninstalls each asdf-managed language runtime listed in .tool-versions.
 # Ensures asdf/shims are on PATH itself, same reasoning as every other
 # phase script — main.sh runs each phase as its own process.
 set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT_DIR
+# shellcheck disable=SC1091
 . "$SCRIPT_DIR/../lib.sh"
 ensure_asdf_on_path
 
@@ -44,6 +47,10 @@ fi
 
 step "Phase 1: Uninstalling language runtimes"
 
+PHASE_TMP_DIR="$(mktemp -d)"
+readonly PHASE_TMP_DIR
+trap 'rm -rf "$PHASE_TMP_DIR"' EXIT
+
 # uninstall_from_config_file <file>: asdf-uninstalls every plugin/version
 # pair listed in <file>. Shared by the global config below and, per
 # directory, by the LOCAL-scope pins loop further down (TASK-83) — same
@@ -64,8 +71,8 @@ uninstall_from_config_file() {  # ---- 2
   # fd 3, not stdin — see scripts/install/02_install_plugins.sh for why.
   # POSIX sh has no process substitution, so each_tool's output goes to a
   # temp file first.
-  local each_tool_tmp plugin version
-  each_tool_tmp="$(mktemp)"
+  local each_tool_tmp="" plugin="" version=""
+  each_tool_tmp="$(mktemp "$PHASE_TMP_DIR/each_tool.XXXXXX")"
   each_tool "$1" > "$each_tool_tmp"
   while read -r plugin version <&3; do
     # Check before uninstalling so re-running this script on a partially

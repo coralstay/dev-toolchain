@@ -403,19 +403,23 @@ EOF
 ' this process loses the stale-lock reclaim race'
       # Simulates two processes reclaiming the same stale lock at once
       # (lib.sh's own comment on this branch): pre-seed a dead pid so the
-      # first check finds it stale, then make `mkdir` behave as if another
-      # process's reclaim won the race right after this one's `rm -rf` -
-      # the second `mkdir` "fails" but leaves behind a directory a live pid
-      # actually owns, instead of leaving nothing (a real crash) behind.
+      # first check finds it stale, let the first `mkdir "$LT_LOCK_DIR"` fail
+      # naturally without touching the dead pid, then on the second `mkdir`
+      # (after reclaim removes the stale dir) simulate another process's
+      # reclaim winning the race with a live pid.
       mkdir "$LT_LOCK_DIR"
       printf '999999999\n' > "$LT_LOCK_DIR/pid"
       When run command env LT_LOCK_DIR="$LT_LOCK_DIR" sh -c '
         . ./scripts/lib.sh
+        _lock_mkdir_calls=0
         mkdir() {
-          if [ "$1" = "$LT_LOCK_DIR" ] && [ -d "$LT_LOCK_DIR" ]; then
-            command mkdir "$LT_LOCK_DIR" 2>/dev/null
-            echo $$ > "$LT_LOCK_DIR/pid"
-            return 1
+          if [ "$1" = "$LT_LOCK_DIR" ]; then
+            _lock_mkdir_calls=$((_lock_mkdir_calls + 1))
+            if [ "$_lock_mkdir_calls" -eq 2 ]; then
+              command mkdir "$LT_LOCK_DIR" 2>/dev/null
+              printf "%s\n" "$$" > "$LT_LOCK_DIR/pid"
+              return 1
+            fi
           fi
           command mkdir "$@"
         }
@@ -424,6 +428,50 @@ EOF
       The status should be failure
       The error should include 'appears to be running'
       The error should not include 'Could not acquire lock'
+    End
+
+    It 'refuses to delete a lock held by another live pid on release_lock'
+      acquire_lock
+      When run command env LT_LOCK_DIR="$LT_LOCK_DIR" sh -c '
+        . ./scripts/lib.sh
+        trap release_lock EXIT
+        acquire_lock
+      '
+      The status should be failure
+      The error should include 'appears to be running'
+      The path "$LT_LOCK_DIR" should be exist
+      The contents of file "$LT_LOCK_DIR/pid" should eq "$$"
+    End
+  End
+
+  Describe 'lt_resolve_symlink_target()'
+    setup() {
+      scratch="$(mktemp -d)"
+    }
+    cleanup() { rm -rf "$scratch"; }
+    BeforeEach 'setup'
+    AfterEach 'cleanup'
+
+    It 'dies cleanly on a cyclic symlink chain exceeding 40 hops'
+      ln -s "$scratch/b" "$scratch/a"
+      ln -s "$scratch/a" "$scratch/b"
+      When run command env LT_LIB_DIR="./scripts/lib" sh -c '
+        . ./scripts/lib.sh
+        lt_resolve_symlink_target "$1"
+      ' _ "$scratch/a"
+      The status should be failure
+      The error should include 'Symlink loop detected'
+    End
+
+    It 'dies cleanly when a symlink points into a missing parent directory'
+      ln -s "nonexistent_dir/nested/target" "$scratch/bad_link"
+      ln -s "$scratch/bad_link" "$scratch/outer_link"
+      When run command env LT_LIB_DIR="./scripts/lib" sh -c '
+        . ./scripts/lib.sh
+        lt_resolve_symlink_target "$1"
+      ' _ "$scratch/outer_link"
+      The status should be failure
+      The error should include 'Broken symlink parent directory'
     End
   End
 
@@ -532,6 +580,18 @@ EOF
       [ "$status" -eq 124 ] && [ "$elapsed" -lt 10 ] && killed_in_time=true
       When call true
       The variable killed_in_time should eq 'true'
+    End
+
+    It 'escalates to SIGKILL when a timed-out child ignores SIGTERM'
+      start_ts=$(date +%s)
+      status=0
+      lt_run_with_timeout 1 sh -c 'trap "" TERM; sleep 10' || status=$?
+      end_ts=$(date +%s)
+      elapsed=$((end_ts - start_ts))
+      escalated_in_time=false
+      [ "$status" -eq 124 ] && [ "$elapsed" -le 3 ] && escalated_in_time=true
+      When call true
+      The variable escalated_in_time should eq 'true'
     End
   End
 
@@ -663,6 +723,39 @@ RUNNER_EOF
       When call true
       The variable fast_enough should eq 'true'
       rm -f "$phase_script" "$runner_script"
+    End
+
+    It 'escalates to SIGKILL on SIGTERM when the phase child ignores SIGTERM'
+      phase_script="$(mktemp)"
+      ready_file="$(mktemp)"
+      rm -f "$ready_file"
+      printf 'exec >/dev/null 2>&1\ntrap "" TERM\n: > "%s"\nsleep 30\n' \
+        "$ready_file" > "$phase_script"
+      runner_script="$(mktemp)"
+      cat > "$runner_script" <<'RUNNER_EOF'
+. ./scripts/lib.sh
+run_phase "$1" &
+runner_pid=$!
+tries=0
+while [ ! -f "$2" ] && [ "$tries" -lt 50 ]; do
+  sleep 0.1
+  tries=$((tries + 1))
+done
+kill -TERM "$runner_pid"
+wait "$runner_pid" 2>/dev/null
+printf 'rc=%s\n' "$?"
+RUNNER_EOF
+      start_ts=$(date +%s)
+      runner_out="$(sh "$runner_script" "$phase_script" "$ready_file")"
+      end_ts=$(date +%s)
+      elapsed=$((end_ts - start_ts))
+      escalated_ok=false
+      case "$runner_out" in
+        *rc=143*) [ "$elapsed" -lt 10 ] && escalated_ok=true ;;
+      esac
+      When call true
+      The variable escalated_ok should eq 'true'
+      rm -f "$phase_script" "$runner_script" "$ready_file"
     End
   End
 

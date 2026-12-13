@@ -6,13 +6,15 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-12'
 # ---
 # [왜] asdf 데이터 디렉터리를 무조건 지우면 이 도구 전에 사용자가 쓰던 asdf 데이터까지 사라질 수 있었다(TASK-124, decision-6).
+#   참고: 굳코드 배드코드(안전 기본값 · fail-closed), POSIX.1-2024.
 # [동작] 입력: 설치 때 스냅숏(TASK-123) · 사용자 전역 ~/.tool-versions → 처리: asdf 본체를 지우고, 데이터 디렉터리는 스냅숏이 '이 도구가 만든 것'이라고 할 때만
 #   지움 → 출력: 단계 로그와 종료 코드
 # [확인] spec/purge_asdf_core_spec.sh 11개(shellspec, sh · dash).
 # [한계] 이 저장소의 .tool-versions(추적 파일)는 건드리지 않는다. 스냅숏이 없으면 데이터 디렉터리를 남긴다.
+# shellcheck shell=dash
 # Removes asdf itself and its data directory. Only ever touches the user's
 # *global* ~/.tool-versions — never this repo's own .tool-versions, which is
 # a tracked project file, not machine state.
@@ -29,6 +31,7 @@
 set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT_DIR
+# shellcheck disable=SC1091
 . "$SCRIPT_DIR/../lib.sh"
 # Same reasoning as every brew-touching install phase (see lib.sh): this
 # runs as its own process, so `brew` moments-old on PATH in some other
@@ -122,7 +125,7 @@ fi
 # either. A failed/interrupted uninstall (this phase or an earlier one)
 # never reaches this line, so decision-6's original concern — a retry
 # needing the snapshot still there — is unaffected.
-[ "$DRY_RUN" = "true" ] || rm -f "$LT_PRIOR_STATE_FILE"  # ---- 5
+lt_clear_prior_asdf_state  # ---- 5
 
 # ======== 노트 ========
 # 1 brew uninstall asdf도 스냅샷으로 게이트

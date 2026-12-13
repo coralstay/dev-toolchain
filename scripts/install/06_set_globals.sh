@@ -6,13 +6,15 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 설치만 하고 버전을 고정하지 않으면 shim 이 엉뚱한 버전을 가리켰다.
+#   참고: POSIX.1-2024(trap EXIT 임시 파일 정리 · 서브셸 디렉터리 격리), Code Complete 2.
 # [동작] 입력: 선택 파일(첫 줄의 '# scope:' 로 전역 · 로컬) → 처리: 언어마다 asdf set 으로 대상 디렉터리의 .tool-versions 에 고정 후 reshim → 출력:
 #   갱신된 .tool-versions, 단계 로그
 # [확인] spec/set_globals_spec.sh 4개(shellspec, sh · dash).
 # [한계] 범위 줄이 없는 선택 파일은 기본값으로 처리한다(lib.sh read_scope).
+# shellcheck shell=dash
 # Binds each selected language to a version and regenerates shims.
 # Self-sufficient: ensures asdf is on PATH itself.
 #
@@ -24,6 +26,7 @@
 set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT_DIR
+# shellcheck disable=SC1091
 . "$SCRIPT_DIR/../lib.sh"
 ensure_asdf_on_path
 
@@ -41,6 +44,7 @@ readonly SCOPE_INFO
 # temp file first — both branches below read from the same one.
 EACH_TOOL_TMP="$(mktemp)"
 readonly EACH_TOOL_TMP
+trap 'rm -f "$EACH_TOOL_TMP"' EXIT
 each_tool "$CONFIG_FILE" > "$EACH_TOOL_TMP"
 
 case "$SCOPE_INFO" in

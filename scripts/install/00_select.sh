@@ -6,13 +6,16 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-12'
 # ---
-# [왜] 설치할 언어 · 버전을 고르는 일을 매번 손으로 .tool-versions 에 적어야 했다. 대화형 선택과 플래그 선택을 한 곳에 모았다.
+# [왜] 설치할 언어 · 버전을 고르는 일을 매번 손으로 .tool-versions 에 적어야 했다. 기존 00_select.sh 의
+#   단독 ESC 블로킹 무한대기(EC-20a), 임시 파일 EXIT 트랩 누락(EC-20c·EC-22), dash 미초기화 local(EC-17),
+#   1글자 동적 스코프 변수 충돌(i/j/n/p/v/sp — Code Complete 2 Ch.11, 읽기 쉬운 코드 Ch.2)을 정비한다.
 # [동작] 입력: 대화형(/dev/tty) 또는 플래그 → 처리: 언어 · 버전 목록을 미리 받아 고르게 하고 범위(전역 · 로컬)를 정함 → 출력: 선택 파일 경로 한 줄만 stdout(메뉴 ·
 #   질문은 /dev/tty 로)
 # [확인] spec/select_spec.sh 5개(shellspec, sh · dash). 사람이 터미널에서 직접 치는 대화형 흐름은 TASK-27(Done)에서 따로 확인했다.
 # [한계] raw 터미널 · 뒤로가기 조합 검증이 남아 있다(DRAFT-4). 뒤로가기는 언어 단위로만 된다(decision-21). 911줄로 커서 py 전환 대상이다(decision-26).
+# shellcheck shell=dash
 # Interactive language/version picker.
 #
 # Prints nothing but a single file path to stdout on success (the resulting
@@ -45,6 +48,7 @@ set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT_DIR
 # Pull in log/step/die/run/each_tool/binary_for_plugin/etc.
+# shellcheck disable=SC1091
 . "$SCRIPT_DIR/../lib.sh"
 
 # Two directories up from scripts/install/ is the repo root.
@@ -264,17 +268,16 @@ lt_restore_raw_stty() {  # ---- 3
 #   None
 #######################################
 lt_draw_arrow_menu() {
-  local i opt
+  local option_index=1 option_label=""
   tty_out "${_LT_CYAN}?${_LT_RESET} $1"
   shift
-  i=1
-  for opt in "$@"; do
-    if [ "$i" -eq "$selected" ]; then
-      tty_out "  ${_LT_CYAN}>${_LT_RESET} ${_LT_BOLD}$opt${_LT_RESET}"
+  for option_label in "$@"; do
+    if [ "$option_index" -eq "$selected" ]; then
+      tty_out "  ${_LT_CYAN}>${_LT_RESET} ${_LT_BOLD}$option_label${_LT_RESET}"
     else
-      tty_out "    ${_LT_DIM}$opt${_LT_RESET}"
+      tty_out "    ${_LT_DIM}$option_label${_LT_RESET}"
     fi
-    i=$((i + 1))
+    option_index=$((option_index + 1))
   done
 }
 
@@ -299,11 +302,16 @@ lt_draw_arrow_menu() {
 #   None
 #######################################
 lt_read_menu_key() {
-  local n="$1" key1 key2 key3
+  local option_count="$1" key1="" key2="" key3=""
   key1="$(dd if=/dev/tty bs=1 count=1 2>/dev/null)"
   if [ "$key1" = "$_LT_ESC" ]; then
+    # Use timed read (min 0 time 1 = 0.1s) so a lone ESC never hangs blocking (EC-20a).
+    stty min 0 time 1 < /dev/tty 2>/dev/null || true
     key2="$(dd if=/dev/tty bs=1 count=1 2>/dev/null)"
-    key3="$(dd if=/dev/tty bs=1 count=1 2>/dev/null)"
+    if [ -n "$key2" ]; then
+      key3="$(dd if=/dev/tty bs=1 count=1 2>/dev/null)"
+    fi
+    stty min 1 time 0 < /dev/tty 2>/dev/null || true
     case "$key2$key3" in
       '[A') echo UP ;;
       '[B') echo DOWN ;;
@@ -313,7 +321,7 @@ lt_read_menu_key() {
     echo ENTER
   else
     case "$key1" in
-      [1-9]) if [ "$key1" -le "$n" ]; then echo "$key1"; else echo OTHER; fi ;;
+      [1-9]) if [ "$option_count" -le 9 ] && [ "$key1" -le "$option_count" ]; then echo "$key1"; else echo OTHER; fi ;;
       *) echo OTHER ;;
     esac
   fi
@@ -340,13 +348,13 @@ lt_read_menu_key() {
 #   None
 #######################################
 lt_collapse_menu() {
-  local question="$1" chosen="$2" n="$3" j=0
-  printf '%s[%dA' "$_LT_ESC" "$((n + 1))" > /dev/tty
-  while [ "$j" -le "$n" ]; do
+  local question="$1" chosen="$2" option_count="$3" clear_line_idx=0
+  printf '%s[%dA' "$_LT_ESC" "$((option_count + 1))" > /dev/tty
+  while [ "$clear_line_idx" -le "$option_count" ]; do
     printf '%s[2K\n' "$_LT_ESC" > /dev/tty
-    j=$((j + 1))
+    clear_line_idx=$((clear_line_idx + 1))
   done
-  printf '%s[%dA' "$_LT_ESC" "$((n + 1))" > /dev/tty
+  printf '%s[%dA' "$_LT_ESC" "$((option_count + 1))" > /dev/tty
   tty_out "${_LT_GREEN}✔${_LT_RESET} $question ${_LT_DIM}$chosen${_LT_RESET}"
 }
 
@@ -369,52 +377,45 @@ lt_collapse_menu() {
 #   None
 #######################################
 lt_arrow_menu() {
-  local question="$1" selected="$2" n old_stty action i opt chosen
+  local question="$1" selected="$2" option_count=0 old_stty="" action="" option_index=1 option_label="" chosen=""
   shift 2
-  n=$#
+  option_count=$#
 
   old_stty="$(stty -g < /dev/tty 2>/dev/null)" || {
     tty_out "$question"
-    i=1
-    for opt in "$@"; do
-      if [ "$i" -eq "$selected" ]; then
-        tty_out "  $i) $opt (default)"
+    option_index=1
+    for option_label in "$@"; do
+      if [ "$option_index" -eq "$selected" ]; then
+        tty_out "  $option_index) $option_label (default)"
       else
-        tty_out "  $i) $opt"
+        tty_out "  $option_index) $option_label"
       fi
-      i=$((i + 1))
+      option_index=$((option_index + 1))
     done
     tty_prompt "  > "
     read -r action < /dev/tty || action=""
-    lt_valid_menu_choice "$action" "$n" && selected="$action"
+    lt_valid_menu_choice "$action" "$option_count" && selected="$action"
     printf '%s\n' "$selected"
     return
   }
 
   lt_draw_arrow_menu "$question" "$@"
-  # Tracked globally so the safety-net EXIT trap (see below) can restore
-  # the terminal even if this function never reaches its own restore below
-  # - a signal arriving mid-read would otherwise leave the tty stuck in
-  # raw/no-echo mode (invisible typing) for the rest of the session.
   _LT_RAW_STTY="$old_stty"
-  # TASK-166: also persist to the $$-scoped file - this assignment above
-  # only lives in this command-substitution subshell (see _LT_RAW_STTY_FILE's
-  # own comment), so the parent's EXIT trap needs the file to recover it.
   printf '%s\n' "$old_stty" > "$_LT_RAW_STTY_FILE"
   stty -icanon -echo min 1 time 0 < /dev/tty  # ---- 4
 
   while :; do
-    action="$(lt_read_menu_key "$n")"
+    action="$(lt_read_menu_key "$option_count")"
     case "$action" in
       UP)
         if [ "$selected" -gt 1 ]; then
           selected=$((selected - 1))
         else
-          selected=$n
+          selected=$option_count
         fi
         ;;
       DOWN)
-        if [ "$selected" -lt "$n" ]; then
+        if [ "$selected" -lt "$option_count" ]; then
           selected=$((selected + 1))
         else
           selected=1
@@ -434,17 +435,17 @@ lt_arrow_menu() {
         break
         ;;
     esac
-    printf '%s[%dA' "$_LT_ESC" "$((n + 1))" > /dev/tty
+    printf '%s[%dA' "$_LT_ESC" "$((option_count + 1))" > /dev/tty
     lt_draw_arrow_menu "$question" "$@"
   done
 
-  i=1
+  option_index=1
   chosen=""
-  for opt in "$@"; do
-    [ "$i" -eq "$selected" ] && chosen="$opt"
-    i=$((i + 1))
+  for option_label in "$@"; do
+    [ "$option_index" -eq "$selected" ] && chosen="$option_label"
+    option_index=$((option_index + 1))
   done
-  lt_collapse_menu "$question" "$chosen" "$n"
+  lt_collapse_menu "$question" "$chosen" "$option_count"
 
   printf '%s\n' "$selected"
 }
@@ -538,68 +539,53 @@ ask_yes_no() {
 #   None
 #######################################
 lt_version_walkthrough() {
-  local default="$1" label i=1 reply
+  local default="$1" label="" option_index=1 reply=""
   while IFS= read -r label; do
     tty_prompt "  ${label} 사용? [Enter=예, 다른 키+Enter=다음] > "
     read -r reply < /dev/tty || reply=""
     if [ -z "$reply" ]; then
-      # Option 1 always carries the "(default)" suffix cosmetically added
-      # by lt_version_menu_options() - print the bare $default instead of
-      # that decorated label, same convention as the arrow-menu path below.
-      if [ "$i" -eq 1 ]; then
+      if [ "$option_index" -eq 1 ]; then
         printf '%s\n' "$default"
       else
         printf '%s\n' "$label"
       fi
       return
     fi
-    i=$((i + 1))
+    option_index=$((option_index + 1))
   done
   printf '%s\n' "$default"
 }
 
 ask_version() {  # ---- 5
-  local plugin="$1" default="$2" list_tmp options_tmp opt chosen i
-  list_tmp="$(mktemp)"
+  local plugin="$1" default="$2" list_tmp="" options_tmp="" option_label="" chosen="" option_index=1
+  list_tmp="$SELECT_SESSION_TMP_DIR/list-$$"
   if ! lt_resolve_version_list "$plugin" > "$list_tmp"; then
     tty_out "  (couldn't fetch $plugin's version list - offering $default only)"
   fi
 
-  options_tmp="$(mktemp)"
+  options_tmp="$SELECT_SESSION_TMP_DIR/options-$$"
   lt_version_menu_options "$default" < "$list_tmp" > "$options_tmp"
   rm -f "$list_tmp"
 
-  # TASK-168: probe raw-mode capability ourselves, ahead of lt_arrow_menu -
-  # when it's not available, skip that widget entirely (rather than letting
-  # it degrade into its own generic numbered-prompt fallback, which is
-  # shared with ask_yes_no()/the scope prompt and still requires typing a
-  # digit) and walk the candidates one at a time instead, never typing a
-  # number or version string.
   if stty -g < /dev/tty > /dev/null 2>&1; then
-    # Load the option labels into this function's own positional params
-    # (fd redirection, not a pipe, so this loop runs in the current shell -
-    # same reasoning as the EACH_TOOL_TMP/fd-3 loop further below).
     set --
-    while IFS= read -r opt; do
-      set -- "$@" "$opt"
+    while IFS= read -r option_label; do
+      set -- "$@" "$option_label"
     done < "$options_tmp"
     rm -f "$options_tmp"
 
     chosen="$(lt_arrow_menu "Version:" 1 "$@")"
-    i=1
-    for opt in "$@"; do
-      if [ "$i" -eq "$chosen" ]; then
-        # Option 1 always carries the "(default)" suffix cosmetically added
-        # by lt_version_menu_options() above - print the bare $default
-        # instead of that decorated label.
-        if [ "$i" -eq 1 ]; then
+    option_index=1
+    for option_label in "$@"; do
+      if [ "$option_index" -eq "$chosen" ]; then
+        if [ "$option_index" -eq 1 ]; then
           printf '%s\n' "$default"
         else
-          printf '%s\n' "$opt"
+          printf '%s\n' "$option_label"
         fi
         break
       fi
-      i=$((i + 1))
+      option_index=$((option_index + 1))
     done
   else
     tty_out "  Version candidates:"
@@ -609,14 +595,18 @@ ask_version() {  # ---- 5
   fi
 }
 
-# Create the file the selection will be written to. `-t` gives it a
-# predictable prefix under the system temp dir (e.g. /tmp on Linux,
-# $TMPDIR on macOS) with a random unique suffix.
+SELECT_SESSION_TMP_DIR="$(mktemp -d)"
+chmod 700 "$SELECT_SESSION_TMP_DIR" 2>/dev/null || true
+readonly SELECT_SESSION_TMP_DIR
+LT_VERSION_LIST_UNREACHABLE_FILE="${LT_VERSION_LIST_UNREACHABLE_FILE:-$SELECT_SESSION_TMP_DIR/version-list-unreachable}"
+export LT_VERSION_LIST_UNREACHABLE_FILE
 OUT_FILE="$(mktemp -t langtoolchain-selection)"
 readonly OUT_FILE
 SUCCESS=false  # ---- 6
-trap 'lt_restore_raw_stty; $SUCCESS || rm -f "$OUT_FILE"; \
-  rm -f "$LT_VERSION_LIST_UNREACHABLE_FILE"' EXIT  # ---- 7
+trap 'lt_restore_raw_stty; rm -rf "$SELECT_SESSION_TMP_DIR"; $SUCCESS || rm -f "$OUT_FILE"; \
+  lt_cleanup_version_cache_session' EXIT  # ---- 7
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
 if ! $INTERACTIVE || $SELECT_ALL; then  # ---- 8
   if ! $INTERACTIVE && ! $SELECT_ALL; then
@@ -642,7 +632,7 @@ tty_out "== Select languages to install (Enter = yes) =="
 # default config; POSIX sh has no process substitution (`<(...)` is a
 # bash/ksh/zsh extension), so this writes each_tool's output to a temp
 # file first and reads that on fd 3 instead of the loop's own stdin (fd 0).
-EACH_TOOL_TMP="$(mktemp)"
+EACH_TOOL_TMP="$SELECT_SESSION_TMP_DIR/each-tool"
 readonly EACH_TOOL_TMP
 each_tool "$DEFAULT_CONFIG" > "$EACH_TOOL_TMP"
 
@@ -694,16 +684,16 @@ done
 #   None
 #######################################
 lt_forget_language_lines() {  # ---- 9
-  local plugin="$1" forget forget_tmp p v keep sp
-  forget="$plugin $(lt_companion_for_plugin "$plugin")"
-  forget_tmp="$(mktemp)"
+  local plugin="$1" plugins_to_drop="" forget_tmp="" recorded_plugin="" recorded_version="" keep=true drop_plugin=""
+  plugins_to_drop="$plugin $(lt_companion_for_plugin "$plugin")"
+  forget_tmp="$SELECT_SESSION_TMP_DIR/forget-$$"
   : > "$forget_tmp"
-  while read -r p v; do
+  while read -r recorded_plugin recorded_version; do
     keep=true
-    for sp in $forget; do
-      [ "$p" = "$sp" ] && keep=false
+    for drop_plugin in $plugins_to_drop; do
+      [ "$recorded_plugin" = "$drop_plugin" ] && keep=false
     done
-    $keep && printf '%s %s\n' "$p" "$v" >> "$forget_tmp"
+    $keep && printf '%s %s\n' "$recorded_plugin" "$recorded_version" >> "$forget_tmp"
   done < "$OUT_FILE"
   mv "$forget_tmp" "$OUT_FILE"
 }
@@ -737,8 +727,8 @@ lt_forget_language_lines() {  # ---- 9
 #######################################
 lt_offer_language() {
   local plugin="$1" default_version="$2" allow_back="$3"
-  local cmd version companion choice
-  local companion_default companion_version
+  local cmd="" version="" companion="" choice=""
+  local companion_default="" companion_version=""
   # Just for a friendlier prompt line, e.g. "nodejs (node)".
   cmd="$(binary_for_plugin "$plugin")"
   tty_out ""
@@ -795,31 +785,26 @@ lt_offer_language() {
 #   None
 #######################################
 lt_run_language_loop() {  # ---- 10
-  local total i plugin default_version allow_back prev_plugin
+  local total=0 option_index=1 plugin="" default_version="" allow_back="false" prev_plugin=""
   set --
   while read -r plugin default_version; do
-    # Companion plugin: handled as a follow-up to its parent, not here.
     case " $ALL_COMPANIONS " in *" $plugin "*) continue ;; esac
     set -- "$@" "$plugin" "$default_version"
   done < "$EACH_TOOL_TMP"
   total=$(($# / 2))
 
-  i=1
-  while [ "$i" -le "$total" ]; do
-    plugin="$(lt_nth_arg $(((i - 1) * 2 + 1)) "$@")"
-    default_version="$(lt_nth_arg $(((i - 1) * 2 + 2)) "$@")"
-    if [ "$i" -gt 1 ]; then allow_back=true; else allow_back=false; fi
+  option_index=1
+  while [ "$option_index" -le "$total" ]; do
+    plugin="$(lt_nth_arg $(((option_index - 1) * 2 + 1)) "$@")"
+    default_version="$(lt_nth_arg $(((option_index - 1) * 2 + 2)) "$@")"
+    if [ "$option_index" -gt 1 ]; then allow_back=true; else allow_back=false; fi
 
     if lt_offer_language "$plugin" "$default_version" "$allow_back"; then
-      i=$((i + 1))
+      option_index=$((option_index + 1))
     else
-      # Went back: the language being left behind never got as far as
-      # writing to $OUT_FILE (BACK only fires on its own first question),
-      # but the previous language it's returning to already did - forget
-      # that so it can be answered again without leaving a stale duplicate.
-      prev_plugin="$(lt_nth_arg $(((i - 2) * 2 + 1)) "$@")"
+      prev_plugin="$(lt_nth_arg $(((option_index - 2) * 2 + 1)) "$@")"
       lt_forget_language_lines "$prev_plugin"
-      i=$((i - 1))
+      option_index=$((option_index - 1))
     fi
   done
 }
@@ -873,7 +858,7 @@ if ! $AUTO_YES; then
 fi
 
 # Prepend the scope line now that it's finally settled (flag or prompt).
-SCOPE_TMP="$(mktemp)"
+SCOPE_TMP="$SELECT_SESSION_TMP_DIR/scope-out"
 readonly SCOPE_TMP
 write_with_scope "$OUT_FILE" "$SCOPE_TMP"
 mv "$SCOPE_TMP" "$OUT_FILE"

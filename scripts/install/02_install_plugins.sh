@@ -6,19 +6,21 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 선택한 언어마다 asdf 플러그인을 손으로 추가해야 했다. 단계는 각자 별도 프로세스로 돌아 앞 단계가 export 한 PATH 에 기댈 수 없었다.
 # [동작] 입력: 선택 파일 → 처리: asdf · shims 를 스스로 PATH 에 넣고, 이미 있는 플러그인은 git checkout 을 갱신하고(재시도), 없는 언어 플러그인을 asdf
 #   plugin add → 출력: 단계 로그와 종료 코드
 # [확인] spec/install_plugins_spec.sh 4개(shellspec, sh · dash).
 # [한계] 플러그인 저장소(외부 git)에 닿지 못하면 실패한다.
+# shellcheck shell=dash
 # Adds the asdf plugin for each selected language. Ensures asdf/shims are on
 # PATH itself — does not rely on phase 01 having exported anything into
 # this process, since main.sh runs every phase as its own child process.
 set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT_DIR
+# shellcheck disable=SC1091
 . "$SCRIPT_DIR/../lib.sh"
 # See lib.sh: exports ASDF_DATA_DIR and prepends its shims dir to PATH for
 # THIS process, since nothing upstream is guaranteed to have done it yet.
@@ -74,11 +76,11 @@ existing_plugins="$(asdf plugin list 2>/dev/null || true)"
 FAILED=""
 EACH_TOOL_TMP="$(mktemp)"
 readonly EACH_TOOL_TMP
+trap 'rm -f "$EACH_TOOL_TMP"' EXIT
 each_tool "$CONFIG_FILE" > "$EACH_TOOL_TMP"
-while read -r plugin version <&3; do  # ---- 3
-  # -x: exact whole-line match, so "python" doesn't accidentally match a
-  # plugin named e.g. "python-build".
-  if printf '%s\n' "$existing_plugins" | grep -qx "$plugin"; then  # ---- 4
+while read -r plugin _version <&3; do  # ---- 3
+  # -xF: exact fixed-string whole-line match (EC-19).
+  if printf '%s\n' "$existing_plugins" | grep -qxF "$plugin"; then  # ---- 4
     log "Plugin already present: $plugin"
   else
     log "Adding plugin: $plugin"

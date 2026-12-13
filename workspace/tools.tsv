@@ -37,6 +37,7 @@ btop	brew	btop
 build-diagrams	repo	coralstay-software-factory
 central-docs	repo	dev-tools/central-docs-collector
 checkov	brew	checkov
+ck	repo	session-checkpoints
 cli-audit	repo	dev-tools/engineering-baselines
 conftest	brew	conftest
 dev-toolchain	repo	dev-tools/dev-toolchain

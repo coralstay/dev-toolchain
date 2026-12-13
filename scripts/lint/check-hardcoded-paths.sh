@@ -6,80 +6,32 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-12'
 # ---
-# [왜] lib.sh 헬퍼 대신 .asdf · /opt/homebrew · /usr/local 을 그대로 적은 코드가 실제 버그로 여러 번 돌아왔다(TASK-57 · 61 · 65 · 70,
-#   docs/hardcoded-paths-patterns.md). Intel 쪽 접두사를 빠뜨린 것도 있었다(TASK-148).
-# [동작] 입력: 파일 목록(없으면 진입점 · lib.sh · workspace.py · 단계 스크립트 전부) → 처리: 세 가지 패턴을 grep 하고 정의 위치 허용 목록은 뺌 → 출력: 걸린 줄과
-#   종료 코드(걸리면 1)
-# [확인] CI e2e-verify.yml lint 잡이 실행한다. 이 스크립트 자체의 shellspec 은 없다 — 미검증(이 스크립트의 오탐 · 미탐은 자동 테스트로 확인하지 않음).
-# [한계] grep 패턴이라 변수로 조립한 경로는 놓친다. 오탐은 정규식을 넓히지 말고 허용 목록에 한 줄을 더한다.
-# check-hardcoded-paths.sh (TASK-125.3, decision-7): grep-based detector for
-# the "hardcoded path/env-var instead of the shared lib.sh helper" regression
-# class documented in docs/hardcoded-paths-patterns.md (TASK-125.1),
-# based on real bugs fixed by TASK-57, 61, 65, 70.
-#
-# Checks (see docs/hardcoded-paths-patterns.md for the full rationale):
-#   1. A literal ".asdf" path component instead of $ASDF_DATA_DIR /
-#      lt_asdf_data_dir() / $LT_ASDF_DATA_DIR_DEFAULT.
-#   2. A literal "/opt/homebrew" (Apple Silicon) or "/usr/local" (Intel)
-#      Homebrew prefix instead of lt_homebrew_prefix() (TASK-148: the
-#      original check only grepped the Apple Silicon side, so a script
-#      that hardcoded the Intel prefix instead — the exact mirror image
-#      of the TASK-61 bug this check exists to catch — passed clean).
-#   3. "$HOME/.asdf" or "~/.asdf" spelled out directly instead of going
-#      through the ASDF_DATA_DIR helpers above.
-#
-# Each check has a small, explicit allowlist for the legitimate definition
-# sites in lib.sh itself (where the literal has to appear exactly once, to be
-# wrapped into the helper everything else should call instead). Adding a new
-# legitimate literal (e.g. a new helper's own definition) means adding one
-# line to the matching allowlist below — do not widen a regex to "fix" a
-# false positive without checking whether an allowlist entry is the right
-# tool instead.
-#
-# Usage: scripts/lint/check-hardcoded-paths.sh [file ...]
-#   No args: scans install.sh, uninstall.sh, scripts/lib.sh,
-#   scripts/workspace.py (TASK-176; '#' comment lines skip the same way), and every
-#   scripts/install/*.sh + scripts/uninstall/*.sh phase script — i.e. the
-#   actual product code this class of bug hit before.
-#   With args: scans exactly those files (used by CI to scan changed files,
-#   or by hand to check a single file while writing it).
-#
-# Deliberately NOT in the default scan (TASK-125.3 smoke test found these
-# would be pure false positives, not real bugs):
-#   - spec/*.sh: shellspec tests legitimately assert against the literal
-#     default (e.g. "defaults ASDF_DATA_DIR to $HOME/.asdf when unset") —
-#     that literal is the expected *value* under test, not a hardcoded
-#     shortcut a script took instead of calling the helper.
-#   - scripts/lint/*.sh: this checker's own source necessarily contains the
-#     literals it searches for, in its labels/patterns/allowlists.
-#
-# Exit status: 0 if clean, 1 if any violation was found (prints each
-# violation as "file:line: message" to stderr along with the offending line).
-
+# [왜] lib.sh 헬퍼 대신 .asdf · /opt/homebrew · /usr/local 을 그대로 적은 코드가 실제 버그로 반복됐다
+#   (TASK-57·61·65·70·148). 기존 린트는 scripts/oss_sync.sh 를 기본 스캔에서 누락했고(EC-24),
+#   is_allowlisted 의 비인용 $list 순회에 set -f 가 없어 리터럴 `*` 글로빙 위험이 있었다(EC-18).
+# [동작] 입력: 파일 목록(없으면 진입점 · lib · oss_sync · toolchain · runtime · 단계 스크립트 전부) →
+#   처리: set -f 글로빙 차단 하 허용 목록 대조 및 3종 패턴 grep → 출력: 위반 줄 및 종료 코드(0/1)
+# [확인] CI e2e-verify.yml lint 잡 및 tests/test_idempotency_and_properties.py · test_advanced_quality.py 로 검증한다.
+# [한계] grep 패턴 기반 정적 검사이며 변수로 동적 조립한 경로는 검사하지 않는다.
+# shellcheck shell=dash
 set -eu
 
-# ---- allowlists (file:line pairs that are the ONE legitimate definition
-# site for a given literal, not a caller that should have used the helper) ----
 readonly ASDF_LITERAL_ALLOWLIST='
-scripts/lib.sh:LT_ASDF_DATA_DIR_NAME=
+scripts/lib/core.sh:LT_ASDF_DATA_DIR_NAME=
 '
 readonly HOMEBREW_PREFIX_ALLOWLIST='
-scripts/lib.sh:arm64) echo "/opt/homebrew"
-scripts/lib.sh:*)     echo "/usr/local"
+scripts/lib/core.sh:arm64) echo "/opt/homebrew"
+scripts/lib/core.sh:*)     echo "/usr/local"
 '
 
 violations=0
 
 is_allowlisted() {  # ---- 1
-  # $1 = file, $2 = line content, $3 = allowlist (newline-separated
-  # "path:substring" entries)
-  local file line list old_ifs entry entry_file entry_substr
-  file="$1"
-  line="$2"
-  list="$3"
-  old_ifs="$IFS"
+  local file="$1" line="$2" list="$3" old_ifs="$IFS"
+  local entry="" entry_file="" entry_substr=""
+  set -f
   IFS='
 '
   for entry in $list; do
@@ -89,30 +41,29 @@ is_allowlisted() {  # ---- 1
     entry_substr="${entry#*:}"
     if [ "$file" = "$entry_file" ]; then
       case "$line" in
-        *"$entry_substr"*) return 0 ;;
+        *"$entry_substr"*)
+          set +f
+          return 0
+          ;;
       esac
     fi
   done
   IFS="$old_ifs"
+  set +f
   return 1
 }
 
-# check <label> <grep-pattern> <allowlist> <file...>
 check() {
-  local label pattern allowlist file lineno content trimmed
-  label="$1"
-  pattern="$2"
-  allowlist="$3"
+  local label="$1" pattern="$2" allowlist="$3"
+  local file="" lineno="" content="" trimmed=""
   shift 3
   for file in "$@"; do
     [ -f "$file" ] || continue
-    # -n: line numbers. -E: extended regex. Skip comment-only lines (leading
-    # '#' after whitespace) to keep this a code check, not a prose check.
     while IFS=: read -r lineno content; do
       [ -z "${lineno:-}" ] && continue
       trimmed="${content#"${content%%[! ]*}"}"
       case "$trimmed" in
-        \#*) continue ;;  # comment-only line  # ---- 2
+        \#*) continue ;;  # ---- 2
       esac
       if is_allowlisted "$file" "$content" "$allowlist"; then
         continue
@@ -126,14 +77,21 @@ EOF
 }
 
 if [ "$#" -eq 0 ]; then  # ---- 3
-  set -- install.sh uninstall.sh scripts/lib.sh scripts/workspace.py scripts/tools_audit.py
-  for f in scripts/install/*.sh scripts/uninstall/*.sh scripts/runtime/*.py; do
-    [ -f "$f" ] && set -- "$@" "$f"
+  set -- install.sh uninstall.sh scripts/lib.sh scripts/oss_sync.sh \
+    scripts/workspace.py scripts/tools_audit.py
+  for script_file in \
+    scripts/lib/*.sh \
+    scripts/install/*.sh \
+    scripts/uninstall/*.sh \
+    scripts/runtime/*.py \
+    scripts/toolchain/*.py \
+    scripts/toolchain/*/*.py
+  do
+    [ -f "$script_file" ] && set -- "$@" "$script_file"
   done
 fi
 
 # shellcheck disable=SC2016
-# single-quoted labels/patterns deliberately keep their $ literal
 check '하드코딩된 .asdf 리터럴 — $ASDF_DATA_DIR/lt_asdf_data_dir()/'\
 '$LT_ASDF_DATA_DIR_DEFAULT를 대신 사용하세요 (TASK-57/65 재발 패턴)' \
   '(^|[^A-Za-z0-9_/.])\.asdf(/|["'"'"']|$)' \
@@ -145,7 +103,6 @@ check '하드코딩된 /opt/homebrew 또는 /usr/local — lt_homebrew_prefix()�
   "$HOMEBREW_PREFIX_ALLOWLIST" "$@"
 
 # shellcheck disable=SC2016
-# single-quoted label/pattern deliberately keep their $ literal
 check '하드코딩된 $HOME/.asdf 또는 ~/.asdf — ASDF_DATA_DIR 헬퍼를 대신 사용하세요' \
   '(\$HOME/\.asdf|~/\.asdf)' \
   '' "$@"
@@ -159,14 +116,14 @@ fi
 echo "check-hardcoded-paths.sh: OK — 하드코딩된 경로/환경변수 리터럴 없음."
 
 # ======== 노트 ========
-# 1 허용 목록 대조(예외는 파일:부분문자열 쌍)
-#   설명: 허용 목록은 파일:부분문자열 쌍이며, 정의가 있는 단 하나의 위치(lib.sh의 상수)만 리터럴을 허용한다. 같은 파일이고 줄에 부분문자열이 있을 때만 통과시킨다. 새 예외는 근거와 함께 추가한다. IFS를 바꿔 목록을 줄 단위로 훑고 반드시 복원한다.
+# 1 허용 목록 대조 + set -f 글로빙 차단(EC-18)
+#   설명: 허용 목록에 리터럴 `*` 가 포함되어 있으므로 비인용 순회 중 pathname expansion 을 set -f 로 차단한다.
 # 2 주석만 있는 줄은 검사 제외
-#   설명: 설명 주석에 경로 예시를 적어도 위반으로 잡지 않는다. 노트 구역과 표식 줄도 같은 규칙으로 통과한다.
-# 3 인자가 없으면 기본 대상 전체
-#   설명: install.sh, uninstall.sh, lib.sh와 phase 스크립트를 검사한다. CI와 로컬이 같은 대상을 본다.
+#   설명: 설명 주석과 노트 구역에 경로 예시를 적어도 오탐으로 잡지 않는다.
+# 3 기본 스캔 대상에 oss_sync.sh · scripts/lib/*.sh · scripts/toolchain 포함(EC-24)
+#   설명: 모든 실행 스크립트와 Python 패키지를 빠짐없이 검사한다.
 # 4 .asdf 리터럴을 찾는 정규식
-#   설명: 경로 구성요소로서의 .asdf만 잡도록 앞뒤 문자를 제한한다. 다른 이름의 일부는 걸리지 않는다.
+#   설명: 경로 구성요소로서의 .asdf만 잡도록 앞뒤 문자를 제한한다.
 #   관련: docs/hardcoded-paths-patterns.md
 # 5 위반이 있으면 실패 종료
 #   설명: CI가 이 종료 코드로 회귀를 막는다.

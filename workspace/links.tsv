@@ -20,6 +20,7 @@ githubs	bin/btop	../opensource/in-use/btop/current/bin/btop
 githubs	bin/build-diagrams	../coralstay-software-factory/design/build-diagrams.py
 githubs	bin/central-docs	../dev-tools/central-docs-collector/central-docs-collector.py
 githubs	bin/checkov	../opensource/in-use/checkov/current/bin/checkov
+githubs	bin/ck	../session-checkpoints/ckpt.py
 githubs	bin/cli-audit	../dev-tools/engineering-baselines/cli-audit.py
 githubs	bin/conftest	../opensource/in-use/conftest/current/bin/conftest
 githubs	bin/dev-toolchain	../dev-tools/dev-toolchain/install.sh
@@ -73,6 +74,7 @@ home	.local/bin/btop	~/githubs/bin/btop
 home	.local/bin/build-diagrams	~/githubs/bin/build-diagrams
 home	.local/bin/central-docs	~/githubs/bin/central-docs
 home	.local/bin/checkov	~/githubs/bin/checkov
+home	.local/bin/ck	~/githubs/bin/ck
 home	.local/bin/cli-audit	~/githubs/bin/cli-audit
 home	.local/bin/conftest	~/githubs/bin/conftest
 home	.local/bin/dev-toolchain	~/githubs/bin/dev-toolchain

@@ -6,12 +6,14 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 제거 5단계가 asdf 를 지우기 전에, 이 도구가 추가한 플러그인만 골라 지워야 했다 — 설치 전부터 있던 플러그인을 지우면 안 된다(m-13 · TASK-124 · 130).
+#   참고: 굳코드 배드코드(안전 기본값 · fail-safe default), POSIX.1-2024(trap EXIT 임시 파일 정리).
 # [동작] 입력: 설치 전 스냅숏 · 설치된 플러그인 목록 → 처리: 스냅숏에 없던 플러그인만 asdf plugin remove → 출력: 단계 로그와 종료 코드
 # [확인] spec/remove_plugins_spec.sh 7개(shellspec, sh · dash).
 # [한계] 스냅숏이 없으면 지울지 판단할 수 없어 남긴다(보수적).
+# shellcheck shell=dash
 # Removes every installed asdf plugin that langtoolchain itself is
 # responsible for (not just this repo's own languages — see below), ahead
 # of asdf itself being purged in phase 5. A plugin that already existed on
@@ -24,6 +26,7 @@
 set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT_DIR
+# shellcheck disable=SC1091
 . "$SCRIPT_DIR/../lib.sh"
 ensure_asdf_on_path
 
@@ -60,6 +63,7 @@ fi
 # POSIX sh has no process substitution, so this goes to a temp file first.
 PLUGIN_LIST_TMP="$(mktemp)"
 readonly PLUGIN_LIST_TMP
+trap 'rm -f "$PLUGIN_LIST_TMP"' EXIT
 asdf plugin list 2>/dev/null > "$PLUGIN_LIST_TMP" || true  # ---- 2
 # `|| [ -n "$plugin" ]`: unlike each_tool()/lt_env_var_defs() (our own
 # printf-based output, always newline-terminated), this file comes from an

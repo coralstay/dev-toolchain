@@ -93,6 +93,16 @@ class TestToolVersionsParser(unittest.TestCase):
         self.assertEqual(doc.runtimes["python"].version, "3.14.11")
         self.assertEqual(doc.ignored_runtimes, ("nodejs", "java"))
         self.assertEqual(len(doc.oss_lines), 2)
+        self.assertEqual(len(doc.oss_entries), 2)
+        self.assertEqual(doc.oss_entries[0].domain, "python")
+        self.assertEqual(doc.oss_entries[0].name, "sqlfluff")
+        self.assertEqual(doc.oss_entries[0].ref, "4.3.0")
+        self.assertEqual(doc.oss_entries[0].url, "")
+        self.assertEqual(doc.oss_entries[0].raw_line, "# @oss python  sqlfluff         4.3.0")
+        self.assertEqual(doc.oss_entries[1].domain, "infra")
+        self.assertEqual(doc.oss_entries[1].name, "podman")
+        self.assertEqual(doc.oss_entries[1].ref, "v6.1.4")
+        self.assertEqual(doc.oss_entries[1].raw_line, "# @oss infra   podman           v6.1.4")
 
     def test_insert_before_directive_block_keeps_header_comments(self) -> None:
         raw = (
@@ -195,27 +205,7 @@ class TestVersionResolver(unittest.TestCase):
 
 
 class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
-    def setUp(self) -> None:
-        self._tmp = tempfile.TemporaryDirectory()
-        self.base = Path(self._tmp.name)
-        self.home = self.base / "home"
-        self.root = self.home / "githubs"
-        self.manifest = self.base / "manifest"
-        self.global_tv = self.root / "dev-tools" / "dev-toolchain" / ".tool-versions"
-        for d in (self.home, self.root, self.manifest, self.global_tv.parent):
-            d.mkdir(parents=True, exist_ok=True)
-
-        self.global_tv.write_text(
-            "python 3.14.11\n"
-            "nodejs lts\n"
-            "java temurin-25.0.2+10.0.LTS\n"
-            "golang 1.26.1\n"
-            "# @oss python  ruff  0.16.5\n",
-            encoding="utf-8",
-        )
-
-        # 1) Owned real git repo with outdated pin, templates/ fixture false-positive,
-        #    @runtime-ignore nodejs, stale .venv, and untracked .rs file
+    def _setup_fixture_repos(self) -> None:
         self.repo_owned_drift = self.root / "dev-tools" / "alpha"
         (self.repo_owned_drift / "templates").mkdir(parents=True)
         (self.repo_owned_drift / "pyproject.toml").write_text("[project]\nname='alpha'\n", encoding="utf-8")
@@ -223,19 +213,13 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
         (self.repo_owned_drift / "drill.ts").write_text("const x = 1;\n", encoding="utf-8")
         (self.repo_owned_drift / "templates" / "sample.go").write_text("package main\n", encoding="utf-8")
         (self.repo_owned_drift / ".tool-versions").write_text(
-            "python 3.12.13\n"
-            "# @runtime-ignore nodejs\n"
-            "# @oss python  ruff  0.16.5\n",
-            encoding="utf-8",
+            "python 3.12.13\n# @runtime-ignore nodejs\n# @oss python  ruff  0.16.5\n", encoding="utf-8"
         )
         _git_init_and_commit(self.repo_owned_drift, branch="main")
-        # Untracked file must NOT show up in git ls-files detection.
         (self.repo_owned_drift / "untracked.rs").write_text("fn main() {}\n", encoding="utf-8")
-        # Stale .venv pointing to old 3.12.13
         (self.repo_owned_drift / ".venv").mkdir()
         (self.repo_owned_drift / ".venv" / "pyvenv.cfg").write_text("version = 3.12.13\n", encoding="utf-8")
 
-        # 2) Owned parent + child repo testing inheritance & .bak exclusion (antigravity)
         self.repo_parent = self.root / "freeride"
         self.repo_parent.mkdir(parents=True)
         (self.repo_parent / ".tool-versions").write_text("python 3.14.11\n", encoding="utf-8")
@@ -244,24 +228,33 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
         (self.repo_child / "main.py").write_text("x = 1\n", encoding="utf-8")
         (self.repo_child / "old.go.bak").write_text("package main\n", encoding="utf-8")
 
-        # 3) Non-owned real git repo on main (claude) with backlog/config.yml
         self.repo_claude = self.root / "claude-tool"
         (self.repo_claude / "backlog" / "drafts").mkdir(parents=True)
         (self.repo_claude / "hook.py").write_text("pass\n", encoding="utf-8")
-        (self.repo_claude / ".tool-versions").write_text(
-            "python 3.12.13\n# @oss sh  shellcheck  v0.11.0\n",
-            encoding="utf-8",
-        )
+        (self.repo_claude / ".tool-versions").write_text("python 3.12.13\n# @oss sh  shellcheck  v0.11.0\n", encoding="utf-8")
         (self.repo_claude / "backlog" / "config.yml").write_text("project_name: ct\n", encoding="utf-8")
         _git_init_and_commit(self.repo_claude, branch="main")
 
-        # 4) Non-owned real git repo checked out on active task/TASK-99 branch (claude-other)
         self.repo_claude_busy = self.root / "claude-busy"
         (self.repo_claude_busy / "backlog" / "drafts").mkdir(parents=True)
         (self.repo_claude_busy / "worker.py").write_text("pass\n", encoding="utf-8")
         (self.repo_claude_busy / "backlog" / "config.yml").write_text("project_name: cb\n", encoding="utf-8")
         _git_init_and_commit(self.repo_claude_busy, branch="task/TASK-99")
 
+    def setUp(self) -> None:
+        self._tmp = tempfile.TemporaryDirectory()
+        self.base = Path(self._tmp.name)
+        self.home = self.base / "home"
+        self.root = self.home / "githubs"
+        self.manifest = self.base / "manifest"
+        self.global_tv = self.root / "dev-tools" / "dev-toolchain" / ".tool-versions"
+        for directory in (self.home, self.root, self.manifest, self.global_tv.parent):
+            directory.mkdir(parents=True, exist_ok=True)
+        self.global_tv.write_text(
+            "python 3.14.11\nnodejs lts\njava temurin-25.0.2+10.0.LTS\ngolang 1.26.1\n# @oss python  ruff  0.16.5\n",
+            encoding="utf-8",
+        )
+        self._setup_fixture_repos()
         (self.manifest / "repos.tsv").write_text(
             "dev-tools/dev-toolchain\tgit@example:dt.git\tantigravity\n"
             "dev-tools/alpha\tgit@example:alpha.git\tantigravity\n"
@@ -271,7 +264,6 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
             "claude-busy\tgit@example:cb.git\tclaude-other\n",
             encoding="utf-8",
         )
-
         self.env_obj = RuntimeEnv(
             repo_root=str(self.global_tv.parent),
             githubs_root=str(self.root),
@@ -279,7 +271,6 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
             manifest_dir=str(self.manifest),
             global_tool_versions=str(self.global_tv),
         )
-
         self.sub_env = dict(os.environ)
         self.sub_env.update(
             HOME=str(self.home),
@@ -317,6 +308,30 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
         by_rel_m = {r.rel_path: r for r in reports_m}
         self.assertEqual(by_rel_m["freeride/child-py"].findings, ())
 
+    def _assert_transient_asdf_shim_not_flagged_shadowed(self, old_path: str) -> None:
+        fake_install_parent = self.base / "data" / "installs" / "python" / "3.14.11" / "bin"
+        fake_install_child = self.base / "data" / "installs" / "python" / "3.12.13" / "bin"
+        fake_shims = self.base / "data" / "shims"
+        for directory in (fake_install_parent, fake_install_child, fake_shims):
+            directory.mkdir(parents=True, exist_ok=True)
+        _write_executable(fake_install_parent / "python3", "#!/bin/sh\necho Python 3.14.11\n")
+        child_target = _write_executable(fake_install_child / "python3", "#!/bin/sh\necho Python 3.12.13\n")
+        _write_executable(fake_shims / "python3", "#!/bin/sh\necho shim\n")
+        stub_shim = _write_executable(
+            self.base / "asdf-shim-check",
+            (
+                "#!/bin/sh\n"
+                'if [ "$1" = "current" ]; then printf "Name Version Source Installed\\npython 3.12.13 /tmp/.tool-versions true\\n"; exit 0; fi\n'
+                f'if [ "$1" = "which" ] && [ "$2" = "python3" ]; then printf "{child_target}\\n"; exit 0; fi\n'
+                "exit 1\n"
+            ),
+        )
+        os.environ["DEV_TOOLCHAIN_ASDF_BIN"] = str(stub_shim)
+        os.environ["PATH"] = f"{fake_install_parent}:{fake_shims}:{old_path}"
+        _, reports_shim = inspect_workspace(self.env_obj, runtime_filter="python", verify_exec=True)
+        claude_codes = {f.code for f in {r.rel_path: r for r in reports_shim}["claude-tool"].findings}
+        self.assertNotIn("PATH_SHADOWED", claude_codes)
+
     def test_verify_exec_catches_venv_mismatch_exec_mismatch_and_path_shadowing(self) -> None:
         fake_path_dir = self.base / "shadow-bin"
         fake_path_dir.mkdir()
@@ -326,15 +341,8 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
             self.base / "asdf-exec",
             (
                 "#!/bin/sh\n"
-                "if [ \"$1\" = \"current\" ]; then\n"
-                "  printf 'Name   Version Source True\\n'\n"
-                "  printf 'python 3.14.11 /tmp/.tool-versions true\\n'\n"
-                "  exit 0\n"
-                "fi\n"
-                "if [ \"$1\" = \"which\" ] && [ \"$2\" = \"python3\" ]; then\n"
-                f"  printf '{real_asdf_py}\\n'\n"
-                "  exit 0\n"
-                "fi\n"
+                'if [ "$1" = "current" ]; then printf "Name Version Source True\\npython 3.14.11 /tmp/.tool-versions true\\n"; exit 0; fi\n'
+                f'if [ "$1" = "which" ] && [ "$2" = "python3" ]; then printf "{real_asdf_py}\\n"; exit 0; fi\n'
                 "exit 1\n"
             ),
         )
@@ -343,55 +351,21 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
         os.environ["DEV_TOOLCHAIN_ASDF_BIN"] = str(stub_asdf)
         os.environ["PATH"] = f"{fake_path_dir}:{old_path}"
         try:
-            # First update alpha's pin to 3.14.11 so only exec/venv/shadow findings fire.
-            (self.repo_owned_drift / ".tool-versions").write_text(
-                "python 3.14.11\n# @runtime-ignore nodejs\n",
-                encoding="utf-8",
-            )
+            (self.repo_owned_drift / ".tool-versions").write_text("python 3.14.11\n# @runtime-ignore nodejs\n", encoding="utf-8")
             _, reports = inspect_workspace(self.env_obj, runtime_filter="python", verify_exec=True)
-            by_rel = {r.rel_path: r for r in reports}
-            codes = {f.code for f in by_rel["dev-tools/alpha"].findings}
+            codes = {f.code for f in {r.rel_path: r for r in reports}["dev-tools/alpha"].findings}
             self.assertIn("VENV_MISMATCH", codes)
             self.assertIn("PATH_SHADOWED", codes)
             self.assertTrue(shadow_py.exists())
 
-            # Fixing .venv to 3.14.11 clears VENV_MISMATCH.
             (self.repo_owned_drift / ".venv" / "pyvenv.cfg").write_text("version = 3.14.11\n", encoding="utf-8")
             _, reports_fixed = inspect_workspace(self.env_obj, runtime_filter="python", verify_exec=True)
             codes_fixed = {f.code for f in {r.rel_path: r for r in reports_fixed}["dev-tools/alpha"].findings}
             self.assertNotIn("VENV_MISMATCH", codes_fixed)
             self.assertIn("PATH_SHADOWED", codes_fixed)
-
-            # Transient shim-injected installs/python/<ver>/bin ahead of shims/ must NOT trigger false PATH_SHADOWED.
-            fake_install_parent = self.base / "data" / "installs" / "python" / "3.14.11" / "bin"
-            fake_install_child = self.base / "data" / "installs" / "python" / "3.12.13" / "bin"
-            fake_shims = self.base / "data" / "shims"
-            for d in (fake_install_parent, fake_install_child, fake_shims):
-                d.mkdir(parents=True, exist_ok=True)
-            _write_executable(fake_install_parent / "python3", "#!/bin/sh\necho Python 3.14.11\n")
-            child_target = _write_executable(fake_install_child / "python3", "#!/bin/sh\necho Python 3.12.13\n")
-            _write_executable(fake_shims / "python3", "#!/bin/sh\necho shim\n")
-            stub_shim = _write_executable(
-                self.base / "asdf-shim-check",
-                (
-                    "#!/bin/sh\n"
-                    "if [ \"$1\" = \"current\" ]; then\n"
-                    "  printf 'Name   Version Source Installed\\n'\n"
-                    "  printf 'python 3.12.13 /tmp/.tool-versions true\\n'\n"
-                    "  exit 0\n"
-                    "fi\n"
-                    "if [ \"$1\" = \"which\" ] && [ \"$2\" = \"python3\" ]; then\n"
-                    f"  printf '{child_target}\\n'\n"
-                    "  exit 0\n"
-                    "fi\n"
-                    "exit 1\n"
-                ),
-            )
-            os.environ["DEV_TOOLCHAIN_ASDF_BIN"] = str(stub_shim)
-            os.environ["PATH"] = f"{fake_install_parent}:{fake_shims}:{old_path}"
-            _, reports_shim = inspect_workspace(self.env_obj, runtime_filter="python", verify_exec=True)
-            claude_codes = {f.code for f in {r.rel_path: r for r in reports_shim}["claude-tool"].findings}
-            self.assertNotIn("PATH_SHADOWED", claude_codes)
+            claude_exec_codes = {f.code for f in {r.rel_path: r for r in reports_fixed}["claude-tool"].findings}
+            self.assertIn("EXEC_MISMATCH", claude_exec_codes)
+            self._assert_transient_asdf_shim_not_flagged_shadowed(old_path)
         finally:
             os.environ["PATH"] = old_path
             if old_asdf is None:
@@ -401,65 +375,48 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
 
     def test_patch_owner_guard_idempotent_drafts_and_active_branch_protection(self) -> None:
         _, reports = inspect_workspace(self.env_obj, runtime_filter="python")
-        plan = plan_runtime_patches(
-            reports,
-            self.env_obj,
-            "python",
-            "3.14.11",
-            actor="antigravity",
-        )
-        by_rel = {i.rel_path: i for i in plan}
+        plan = plan_runtime_patches(reports, self.env_obj, "python", "3.14.11", actor="antigravity")
+        by_rel = {item.rel_path: item for item in plan}
         self.assertEqual(by_rel["dev-tools/alpha"].action, "update")
         self.assertEqual(by_rel["freeride/child-py"].action, "add")
         self.assertEqual(by_rel["claude-tool"].action, "skip_owner")
         self.assertEqual(by_rel["claude-busy"].action, "skip_owner")
 
-        # 1) Dry-run must leave every file untouched.
-        apply_patch_plan(plan, dry_run=True, actor="antigravity")
+        dry_result = apply_patch_plan(plan, dry_run=True, actor="antigravity")
+        self.assertEqual(dry_result, list(plan))
+        self.assertIsNot(dry_result, plan)
         self.assertIn("3.12.13", (self.repo_owned_drift / ".tool-versions").read_text(encoding="utf-8"))
         self.assertFalse((self.repo_child / ".tool-versions").exists())
 
-        # 2) First --apply --create-drafts creates draft on main (claude-tool) and defers on task/TASK-99 (claude-busy).
         draft_log = self.base / "draft_calls.log"
         stub_backlog = _write_executable(
             self.base / "backlog",
             (
                 "#!/bin/sh\n"
-                f"echo \"CALL:$1:$2\" >> \"{draft_log}\"\n"
+                f'echo "CALL:$1:$2" >> "{draft_log}"\n'
                 "cat > backlog/drafts/draft-99-py314.md <<'EOF'\n"
                 "title: .tool-versions python 버전을 3.14.11으로 고정\n"
                 "EOF\n"
-                "echo \"Created draft DRAFT-99\"\n"
+                'echo "Created draft DRAFT-99"\n'
             ),
         )
-        first = apply_patch_plan(
-            plan,
-            dry_run=False,
-            actor="antigravity",
-            create_drafts=True,
-            backlog_bin=str(stub_backlog),
-        )
-        first_by_rel = {i.rel_path: i for i in first}
+        first = apply_patch_plan(plan, dry_run=False, actor="antigravity", create_drafts=True, backlog_bin=str(stub_backlog))
+        first_by_rel = {item.rel_path: item for item in first}
         self.assertEqual(
             (self.repo_owned_drift / ".tool-versions").read_text(encoding="utf-8"),
             "python 3.14.11\n# @runtime-ignore nodejs\n# @oss python  ruff  0.16.5\n",
         )
         self.assertEqual((self.repo_child / ".tool-versions").read_text(encoding="utf-8"), "python 3.14.11\n")
         self.assertIn("python 3.12.13", (self.repo_claude / ".tool-versions").read_text(encoding="utf-8"))
+        self.assertEqual((first_by_rel["dev-tools/alpha"].draft_status, first_by_rel["freeride/child-py"].draft_status), ("", ""))
+        self.assertTrue(first_by_rel["claude-tool"].draft_status.startswith("초안 생성됨 ("))
         self.assertIn("DRAFT-99", first_by_rel["claude-tool"].draft_status)
+        self.assertNotIn("실패", first_by_rel["claude-tool"].draft_status)
         self.assertIn("task/TASK-99", first_by_rel["claude-busy"].draft_status)
         self.assertEqual(len(draft_log.read_text(encoding="utf-8").splitlines()), 1)
 
-        # 3) Running a SECOND time must be idempotent: skip creating a duplicate draft!
-        second = apply_patch_plan(
-            plan,
-            dry_run=False,
-            actor="antigravity",
-            create_drafts=True,
-            backlog_bin=str(stub_backlog),
-        )
-        second_by_rel = {i.rel_path: i for i in second}
-        self.assertIn("중복 생성 생략", second_by_rel["claude-tool"].draft_status)
+        second = apply_patch_plan(plan, dry_run=False, actor="antigravity", create_drafts=True, backlog_bin=str(stub_backlog))
+        self.assertIn("중복 생성 생략", {item.rel_path: item for item in second}["claude-tool"].draft_status)
         self.assertEqual(len(draft_log.read_text(encoding="utf-8").splitlines()), 1)
 
     def test_cli_via_install_sh_and_system_python39(self) -> None:

@@ -6,17 +6,20 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 설치가 끝난 뒤 무엇이 실제로 동작하는지 한 번에 볼 방법이 없었다.
+#   참고: POSIX.1-2024(표준 awk 첫 매치 추출 · trap EXIT · dash local 초기화), Code Complete 2.
 # [동작] 입력: 선택 파일 · 머신 상태 → 처리: 항목마다 점검하고 실패를 모음(set -e 없이 전부 평가) → 출력: 항목별 결과 표와 실패가 있으면 0 이 아닌 종료 코드
 # [확인] spec/validate_spec.sh 9개(shellspec, sh · dash).
 # [한계] 점검 항목은 정해 둔 것만 본다(실행 파일 · 버전 등).
+# shellcheck shell=dash
 # Post-install checks. Deliberately no `set -e` — a test runner should
 # evaluate every assertion and report all of them, not stop at the first
 # failure.
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT_DIR
+# shellcheck disable=SC1091
 . "$SCRIPT_DIR/../lib.sh"
 ensure_asdf_on_path
 
@@ -45,6 +48,7 @@ OK=true  # ---- 2
 # temp file first.
 EACH_TOOL_TMP="$(mktemp)"
 readonly EACH_TOOL_TMP
+trap 'rm -f "$EACH_TOOL_TMP"' EXIT
 each_tool "$CONFIG_FILE" > "$EACH_TOOL_TMP"
 # validate_one_tool <plugin> <version> (m-8): checks one tool's PATH
 # resolution and reported version; logs FAIL/OK/WARN lines itself and
@@ -66,8 +70,8 @@ each_tool "$CONFIG_FILE" > "$EACH_TOOL_TMP"
 #   deliberate policy (decision-3) — a WARN never fails the check.
 #######################################
 validate_one_tool() {
-  local plugin="$1" version="$2" cmd flag resolved_path
-  local version_line expected_core
+  local plugin="$1" version="$2" cmd="" flag="" resolved_path=""
+  local version_line="" expected_core=""
   # e.g. "nodejs" -> "node", so we know which command to actually check.
   cmd="$(binary_for_plugin "$plugin")"
   # e.g. "node" -> "-v", the flag that prints that command's version.
@@ -112,7 +116,7 @@ validate_one_tool() {
   # of the version. Every version string this tool already compares against
   # (node/java/python/rustc/go) already puts its version on line 1 too, so
   # this is behavior-identical for all of them - not gradle-specific.
-  version_line="$("$cmd" "$flag" 2>&1 | grep -m 1 '[0-9]')"  # ---- 4
+  version_line="$("$cmd" "$flag" 2>&1 | awk '/[0-9]/ { print; exit }')"  # ---- 4
   # Compare against the version requested in .tool-versions. Aliases like
   # "lts" have no numeric core, so version_core is empty and we skip the
   # check rather than false-warn.

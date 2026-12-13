@@ -6,13 +6,14 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-11-06'
+# updated_date: '2026-12-12'
 # ---
 # [왜] 예전 버전은 Homebrew asdf v0.16+(Go 재작성)에 없는 libexec/asdf.sh 를 source 하려다 조용히 실패했다. 셸 설정을 현재 asdf 에 맞게 써야 했다.
 # [동작] 입력: 사용자 로그인 셸($SHELL)로 고른 rc 파일 → 처리: lib.sh lt_env_var_defs 의 정의(찾을 패턴 · 앞/뒤 배치 · 쓸 줄)대로 asdf shims PATH
 #   줄 · 빌드 플래그 · Java home 훅을 rc 파일에 씀(패턴이 이미 있으면 건너뜀) → 출력: 바뀐 rc 파일, 단계 로그
 # [확인] spec/configure_shell_env_spec.sh 3개 · clean_env_vars_spec.sh(제거와 왕복) 4개(shellspec, sh · dash).
 # [한계] 지금 열린 셸에는 반영되지 않는다(새 셸에서 적용). 알려진 rc 파일 종류만 다룬다(LT_KNOWN_RC_FILES).
+# shellcheck shell=dash
 # Writes asdf + build-flag shell config into the user's rc file.
 #
 # Modern Homebrew asdf (v0.16+, the Go rewrite — what `brew install asdf`
@@ -23,6 +24,7 @@
 set -eu
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 readonly SCRIPT_DIR
+# shellcheck disable=SC1091
 . "$SCRIPT_DIR/../lib.sh"
 
 step "Phase 4: Configuring shell environment"
@@ -53,10 +55,11 @@ esac
 # POSIX sh has no process substitution, so the defs go to a temp file first.
 ENV_VAR_DEFS_TMP="$(mktemp)"
 readonly ENV_VAR_DEFS_TMP
+trap 'rm -f "$ENV_VAR_DEFS_TMP"' EXIT
 lt_env_var_defs "$JAVA_HOOK" > "$ENV_VAR_DEFS_TMP"  # ---- 3
-while IFS= read -r def; do
-  search="${def%%|||*}"
-  rest="${def#*|||}"
+while IFS= read -r env_var_def; do
+  search="${env_var_def%%|||*}"
+  rest="${env_var_def#*|||}"
   placement="${rest%%|||*}"
   line="${rest#*|||}"
   case "$placement" in

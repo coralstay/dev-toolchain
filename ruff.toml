@@ -1,0 +1,46 @@
+# ---
+# title: ruff
+# description: dev-toolchain Python 3.9+ PEP 8/257/484 및 아키텍처 피트니스 정적 분석 설정
+# authors: [coralstay]
+# license: AGPL-3.0-only
+# status: draft
+# created_date: '2026-12-12'
+# updated_date: '2026-12-12'
+# ---
+
+target-version = "py39"
+line-length = 120
+
+[lint]
+select = [
+    "E",
+    "W",
+    "F",
+    "N",
+    "D",
+    "ANN",
+    "B",
+    "C90",
+    "UP",
+    "SIM",
+    "PL",
+    "RUF",
+    "ARG",
+    "I",
+]
+ignore = [
+    "D203",
+    "D213",
+]
+allowed-confusables = ["×"]
+
+[lint.mccabe]
+max-complexity = 12
+
+[lint.pylint]
+max-args = 7
+max-positional-args = 7
+max-returns = 6
+
+[lint.per-file-ignores]
+"tests/**/*.py" = ["ANN", "ARG", "B", "C901", "D", "E402", "E501", "N", "PL", "RUF", "SIM", "UP"]

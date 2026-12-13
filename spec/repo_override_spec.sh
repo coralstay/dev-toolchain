@@ -170,6 +170,58 @@ FAKE_GIT
   End
 End
 
+Describe 'CWE-88 option injection guards for REPO_URL and BRANCH'
+  setup_git_spy() {
+    spy_dir="$(mktemp -d)"
+    spy_log="$spy_dir/git.log"
+    cat > "$spy_dir/git" <<SPY_EOF
+#!/bin/sh
+printf '%s\n' "\$*" >> "$spy_log"
+exit 0
+SPY_EOF
+    chmod +x "$spy_dir/git"
+  }
+  cleanup_git_spy() { rm -rf "$spy_dir"; }
+  BeforeEach 'setup_git_spy'
+  AfterEach 'cleanup_git_spy'
+
+  It 'install.sh rejects leading-dash REPO_URL without invoking git'
+    When run command sh -c \
+      'PATH="$1:$PATH" LANGTOOLCHAIN_REPO_URL="--mirror" sh -s -- --dry-run < ./install.sh' \
+      -- "$spy_dir"
+    The status should be failure
+    The error should include 'ERROR: unsafe LANGTOOLCHAIN_REPO_URL'
+    The path "$spy_log" should not be exist
+  End
+
+  It 'install.sh rejects leading-dash BRANCH without invoking git'
+    When run command sh -c \
+      'PATH="$1:$PATH" LANGTOOLCHAIN_BRANCH="--upload-pack=pwn" sh -s -- --dry-run < ./install.sh' \
+      -- "$spy_dir"
+    The status should be failure
+    The error should include 'ERROR: unsafe LANGTOOLCHAIN_BRANCH'
+    The path "$spy_log" should not be exist
+  End
+
+  It 'uninstall.sh rejects leading-dash REPO_URL without invoking git'
+    When run command sh -c \
+      'PATH="$1:$PATH" LANGTOOLCHAIN_REPO_URL="--mirror" sh -s -- --dry-run < ./uninstall.sh' \
+      -- "$spy_dir"
+    The status should be failure
+    The error should include 'ERROR: unsafe LANGTOOLCHAIN_REPO_URL'
+    The path "$spy_log" should not be exist
+  End
+
+  It 'uninstall.sh rejects leading-dash BRANCH without invoking git'
+    When run command sh -c \
+      'PATH="$1:$PATH" LANGTOOLCHAIN_BRANCH="--upload-pack=pwn" sh -s -- --dry-run < ./uninstall.sh' \
+      -- "$spy_dir"
+    The status should be failure
+    The error should include 'ERROR: unsafe LANGTOOLCHAIN_BRANCH'
+    The path "$spy_log" should not be exist
+  End
+End
+
 # ======== 노트 ========
 # 1 재정의 경로와 핀 고정 메커니즘 시험
 #   설명: 로컬 bare 저장소로 clone_pinned()의 SHA 가져오기를 실제로 실행해 확인한다.
