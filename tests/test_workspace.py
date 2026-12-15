@@ -478,7 +478,7 @@ OWNERS = {
     "freeride/handcrafted-python": "antigravity",
     "freeride/networking": "antigravity",
     "freeride/software-architecture": "antigravity",
-    "jira-linear-slack-signal-telecom": "antigravity",
+    "jira-linear-figma-slack-signal-telecom": "antigravity",
     "media-orchestrator": "antigravity",
     "session-checkpoints": "null",
     "settlebook": "antigravity",
