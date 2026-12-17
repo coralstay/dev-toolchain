@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
-# updated_date: '2026-12-12'
+# updated_date: '2026-12-17'
 # ---
 # [왜] 기존 cli.py 의 main() 이 if/elif 연쇄로 McCabe CC=14(상한 12)를 초과했고 ManifestError 만 잡아
 #   읽기 전용 디렉터리·권한 오류 시 원시 Python OSError/PermissionError 트레이스백이 노출됐다.
@@ -36,6 +36,22 @@ from .presenter import run_owner, run_status, run_tools_audit, run_tools_status
 from .tool_installer import run_tools_install
 
 
+def _add_format_options(parser: argparse.ArgumentParser, default_format: str = "table") -> None:
+    parser.add_argument("--format", choices=("table", "text", "json"), default=default_format)
+    parser.add_argument(
+        "--json",
+        dest="json_output",
+        action="store_true",
+        help="RFC 8259 JSON 파이프 봉투 출력(--format json 단축)",
+    )
+
+
+def _resolve_output_format(parsed: argparse.Namespace, default_format: str = "table") -> str:
+    if getattr(parsed, "json_output", False):
+        return "json"
+    return str(getattr(parsed, "format", default_format))
+
+
 def _build_tools_subparsers(
     subparsers: argparse._SubParsersAction,
     common_parser: argparse.ArgumentParser,
@@ -55,7 +71,7 @@ def _build_tools_subparsers(
         parents=[common_parser],
         help="행마다 OK/MISSING/WRONG-PROVIDER, bin/* 대조(기본). 어긋나면 종료 1",
     )
-    tools_status_parser.add_argument("--format", choices=("table", "json"), default="table")
+    _add_format_options(tools_status_parser)
     tools_subparsers.add_parser(
         "install",
         parents=[common_parser],
@@ -74,7 +90,7 @@ def _build_tools_subparsers(
             "bin/ 누락·낡은 제외·bin/README 드리프트 검사 (어긋나면 종료 1)"
         ),
     )
-    tools_audit_parser.add_argument("--format", choices=("table", "json"), default="table")
+    _add_format_options(tools_audit_parser)
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -106,7 +122,7 @@ def build_parser() -> argparse.ArgumentParser:
         parents=[common_parser],
         help="목록과 비교해 출력(기본). 어긋나면 종료 1",
     )
-    status_parser.add_argument("--format", choices=("table", "json"), default="table")
+    _add_format_options(status_parser)
     link_parser = subparsers.add_parser("link", parents=[common_parser], help="없는 링크 만들기")
     link_parser.add_argument("--force", action="store_true", help="대상이 다른 링크도 목록대로 바꾼다")
     subparsers.add_parser("bootstrap", parents=[common_parser], help="없는 저장소 clone 후 link")
@@ -117,6 +133,7 @@ def build_parser() -> argparse.ArgumentParser:
         help="경로의 담당 에이전트(claude·antigravity·claude-other·null, 모르면 unknown·종료 1)",
     )
     owner_parser.add_argument("path", help="githubs 루트 기준 상대 경로 또는 절대 경로")
+    _add_format_options(owner_parser, default_format="text")
     _build_tools_subparsers(subparsers, common_parser)
     return root_parser
 
@@ -147,14 +164,18 @@ _COMMAND_DISPATCH: dict[str, _CommandHandler] = {
         context,
         getattr(parsed, "tools_cmd", None) or "status",
         dry_run,
-        output_format=getattr(parsed, "format", "table"),
+        output_format=_resolve_output_format(parsed),
     ),
     "link": lambda context, parsed, dry_run: run_link(context, dry_run, parsed.force),
     "bootstrap": lambda context, _parsed, dry_run: run_bootstrap(context, dry_run),
     "capture": lambda context, _parsed, dry_run: run_capture(context, dry_run),
-    "owner": lambda context, parsed, _dry_run: run_owner(context, parsed.path),
+    "owner": lambda context, parsed, _dry_run: run_owner(
+        context,
+        parsed.path,
+        output_format=_resolve_output_format(parsed, default_format="text"),
+    ),
     "status": lambda context, parsed, _dry_run: run_status(
-        context, output_format=getattr(parsed, "format", "table")
+        context, output_format=_resolve_output_format(parsed)
     ),
 }
 

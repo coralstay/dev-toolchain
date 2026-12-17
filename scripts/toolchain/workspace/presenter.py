@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
-# updated_date: '2026-12-12'
+# updated_date: '2026-12-17'
 # ---
 # [왜] 기존 presenter.py 는 `cmd_tools_status`(CC=13)가 수집과 렌더링을 결합해 McCabe 상한(12)을 초과했고,
 #   `_collect_status_data` 가 64줄 단일 함수였으며, 원시 상태 문자열과 4-튜플 언패킹·ValueError 재래핑에 의존했다.
@@ -38,12 +38,61 @@ from .models import LinkState, RepoState, ToolState, WorkspaceContext
 from .scanner import link_state, repo_state, scan_links, scan_repos
 from .tool_classifier import tool_state
 
+PIPE_SCHEMA_VERSION = 1
+PIPE_TOOL_NAME = "dev-toolchain"
 
-def run_owner(workspace_context: WorkspaceContext, target_path: str) -> int:
+
+def _build_pipe_envelope(
+    command: str,
+    ok: bool,
+    summary: dict[str, Any],
+    items: list[dict[str, Any]],
+    extra: dict[str, Any],
+) -> dict[str, Any]:
+    return {
+        "schema_version": PIPE_SCHEMA_VERSION,
+        "tool": PIPE_TOOL_NAME,
+        "command": command,
+        "verdict": "PASS" if ok else "FAIL",
+        "summary": summary,
+        "items": items,
+        **extra,
+    }
+
+
+def _build_status_pipe_items(status_data: dict[str, Any]) -> list[dict[str, Any]]:
+    pipe_items: list[dict[str, Any]] = []
+    for entry in status_data["repos"]:
+        pipe_items.append({"kind": "repo", "path": entry["rel_path"], **entry})
+    for entry in status_data["links"]:
+        pipe_items.append({"kind": "link", "path": entry["rel_path"], **entry})
+    for entry in status_data["untracked_repos"]:
+        pipe_items.append({"kind": "untracked_repo", "path": entry["rel_path"], **entry})
+    for entry in status_data["untracked_links"]:
+        pipe_items.append({"kind": "untracked_link", "path": entry["rel_path"], **entry})
+    return pipe_items
+
+
+def run_owner(
+    workspace_context: WorkspaceContext,
+    target_path: str,
+    output_format: str = "text",
+) -> int:
     """Print owner agent for target_path; return 0 if known, 1 if unknown."""
     owner = owner_of(workspace_context, target_path)
+    known = owner != "unknown"
+    if output_format == "json":
+        payload = _build_pipe_envelope(
+            command="workspace.owner",
+            ok=known,
+            summary={"known": known, "owner": owner},
+            items=[{"path": target_path, "owner": owner}],
+            extra={"ok": known, "path": target_path, "owner": owner},
+        )
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
+        return 0 if known else 1
     print(owner)
-    return 1 if owner == "unknown" else 0  # ---- 1
+    return 0 if known else 1  # ---- 1
 
 
 def _collect_repo_status_entries(
@@ -142,7 +191,21 @@ def run_status(workspace_context: WorkspaceContext, output_format: str = "table"
     """Compare workspace repositories and symlinks against manifests and render status."""
     status_data = _collect_status_data(workspace_context)
     if output_format == "json":
-        print(json.dumps(status_data, ensure_ascii=False, indent=2))
+        untracked_count = len(status_data["untracked_repos"]) + len(status_data["untracked_links"])
+        payload = _build_pipe_envelope(
+            command="workspace.status",
+            ok=bool(status_data["ok"]),
+            summary={
+                "healthy": status_data["healthy_count"],
+                "drift": status_data["drift_count"],
+                "repos": len(status_data["repos"]),
+                "links": len(status_data["links"]),
+                "untracked": untracked_count,
+            },
+            items=_build_status_pipe_items(status_data),
+            extra=status_data,
+        )
+        print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0 if status_data["ok"] else 1
 
     print(f"[repos] {len(status_data['repos'])}개  (root: {status_data['root']})")
@@ -247,14 +310,25 @@ def run_tools_status(workspace_context: WorkspaceContext, output_format: str = "
     """Compare workspace/tools.tsv against machine state and links.tsv bin/* hub."""
     status_data = _collect_tools_status_data(workspace_context)
     if output_format == "json":
-        payload = {
-            "ok": status_data["ok"],
-            "healthy_count": status_data["healthy_count"],
-            "drift_count": status_data["drift_count"],
-            "tools": status_data["tools"],
-            "unlisted": status_data["unlisted"],
-            "extra": status_data["extra"],
-        }
+        payload = _build_pipe_envelope(
+            command="workspace.tools.status",
+            ok=bool(status_data["ok"]),
+            summary={
+                "healthy": status_data["healthy_count"],
+                "drift": status_data["drift_count"],
+                "prereqs": status_data["prereq_count"],
+                "commands": status_data["command_count"],
+            },
+            items=list(status_data["tools"]),
+            extra={
+                "ok": status_data["ok"],
+                "healthy_count": status_data["healthy_count"],
+                "drift_count": status_data["drift_count"],
+                "tools": status_data["tools"],
+                "unlisted": status_data["unlisted"],
+                "extra": status_data["extra"],
+            },
+        )
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0 if status_data["ok"] else 1
 
@@ -271,21 +345,33 @@ def run_tools_audit(workspace_context: WorkspaceContext, output_format: str = "t
     findings = audit_report.findings
 
     if output_format == "json":
-        payload = {
-            "ok": len(findings) == 0,
-            "candidate_count": len(audit_report.candidates),
-            "registered_count": audit_report.registered_count,
-            "ignored_count": audit_report.ignored_count,
-            "findings": [
-                {
-                    "code": str(finding.code),
-                    "kind": finding.kind,
-                    "key": finding.key,
-                    "detail": finding.detail,
-                }
-                for finding in findings
-            ],
-        }
+        finding_items = [
+            {
+                "code": str(finding.code),
+                "kind": finding.kind,
+                "key": finding.key,
+                "detail": finding.detail,
+            }
+            for finding in findings
+        ]
+        payload = _build_pipe_envelope(
+            command="workspace.tools.audit",
+            ok=len(findings) == 0,
+            summary={
+                "candidates": len(audit_report.candidates),
+                "registered": audit_report.registered_count,
+                "ignored": audit_report.ignored_count,
+                "findings": len(findings),
+            },
+            items=finding_items,
+            extra={
+                "ok": len(findings) == 0,
+                "candidate_count": len(audit_report.candidates),
+                "registered_count": audit_report.registered_count,
+                "ignored_count": audit_report.ignored_count,
+                "findings": finding_items,
+            },
+        )
         print(json.dumps(payload, ensure_ascii=False, indent=2))
         return 0 if not findings else 1
 
