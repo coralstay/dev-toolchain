@@ -486,7 +486,7 @@ OWNERS = {
     "freeride/software-architecture": "antigravity",
     "homebrew-tap": "antigravity",
     "media-orchestrator": "antigravity",
-    "session-checkpoints": "null",
+    "session-checkpoints": "antigravity",
     "settlebook": "antigravity",
     "toy-project/react-next-spring-postgresql-terraform-aws": "claude-other",
     "troubleshooting": "antigravity",

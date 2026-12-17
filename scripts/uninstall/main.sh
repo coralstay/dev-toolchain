@@ -152,11 +152,7 @@ fi
 trap 'handle_interrupt INT' INT  # ---- 5
 trap 'handle_interrupt TERM' TERM
 
-if [ "$OUTPUT_FORMAT" = "json" ]; then
-  printf '%s\n' "langtoolchain uninstaller" >&2
-  printf '%s%s\n' "This will remove asdf, every asdf-managed runtime," \
-    " the related Homebrew packages, and the shell config this tool added." >&2
-else
+if [ "$OUTPUT_FORMAT" != "json" ]; then
   printf '%s\n' "langtoolchain uninstaller"
   printf '%s%s\n' "This will remove asdf, every asdf-managed runtime," \
     " the related Homebrew packages, and the shell config this tool added."
@@ -172,7 +168,7 @@ for phase in \
   05_purge_asdf_core.sh  # ---- 6
 do
   if [ "$OUTPUT_FORMAT" = "json" ]; then
-    run_phase "$SCRIPT_DIR/$phase" >&2
+    run_phase "$SCRIPT_DIR/$phase" >/dev/null
   else
     run_phase "$SCRIPT_DIR/$phase"
   fi
@@ -183,7 +179,7 @@ if [ "$OUTPUT_FORMAT" != "json" ]; then
 fi
 set +e  # ---- 7
 if [ "$OUTPUT_FORMAT" = "json" ]; then
-  sh "$SCRIPT_DIR/06_validate_teardown.sh" >&2
+  sh "$SCRIPT_DIR/06_validate_teardown.sh" >/dev/null
 else
   sh "$SCRIPT_DIR/06_validate_teardown.sh"
 fi

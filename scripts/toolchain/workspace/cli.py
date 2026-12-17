@@ -202,6 +202,8 @@ def main(argv: list[str] | None = None) -> int:
     handler = _COMMAND_DISPATCH.get(command, _COMMAND_DISPATCH["status"])
     try:
         return handler(workspace_context, args, dry_run)
+    except BrokenPipeError:
+        raise
     except (ManifestError, OSError, UnicodeDecodeError) as exc:  # ---- 2
         print(f"ERROR: {exc}", file=sys.stderr)
         return 2

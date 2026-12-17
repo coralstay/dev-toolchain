@@ -174,7 +174,7 @@ def run_with_clean_sigpipe(main_callable: Callable[[], int]) -> int:
             sys.stdout.flush()
         except BrokenPipeError:
             _silence_broken_stdout()
-            return exit_code if exit_code != 0 else 141
+            return exit_code if exit_code not in (0, 1) else 141
         return exit_code
     except SystemExit as exc:
         return _normalize_system_exit(exc)
