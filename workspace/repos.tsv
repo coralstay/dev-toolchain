@@ -34,7 +34,7 @@ freeride/networking	git@github.com:coralstay/networking.git	antigravity
 freeride/software-architecture	git@github.com:coralstay/software-architecture.git	antigravity
 homebrew-tap	git@github.com:coralstay/homebrew-tap.git	antigravity
 media-orchestrator	git@github.com:coralstay/media-orchestrator.git	antigravity
-session-checkpoints	git@github.com:coralstay/session-checkpoints.git	null
+session-checkpoints	git@github.com:coralstay/session-checkpoints.git	antigravity
 settlebook	git@github.com:coralstay/settlebook.git	antigravity
 toy-project/react-next-spring-postgresql-terraform-aws	git@github.com:coralstay/react-next-spring-postgresql-terraform-aws.git	claude-other
 troubleshooting	git@github.com:coralstay/troubleshooting.git	antigravity
