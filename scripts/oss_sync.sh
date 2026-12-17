@@ -1148,46 +1148,39 @@ cmd_help() {
     oss_count="$(each_oss "$GLOBAL_FILE" | wc -l | tr -d ' ')"
   fi
   cat <<EOF
-==============================================================================
- 🧰 dev-toolchain — macOS 언어 런타임(asdf) & 오픈소스(@oss) 통합 버전 매니저
-==============================================================================
+dev-toolchain — macOS 언어 런타임(asdf) · 오픈소스(@oss) · 워크스페이스 통합 매니저
 
 사용법 (Usage):
-  dev-toolchain [명령어 또는 설치 플래그]
+  dev-toolchain <command> [options] [arguments...]
+  dev-toolchain [--dry-run] [--all] [--yes] [--local[=DIR]]
 
-1. 오픈소스(@oss) & 언어(.tool-versions) 조회·동기화 명령어:
-  dev-toolchain status           글로벌 SSOT(.tool-versions)의 언어 ${lang_count}종,
-                                 오픈소스 ${oss_count}종(@oss), 프로젝트별 로컬 규칙 전체 출력
-  dev-toolchain current          현재 디렉터리(\$PWD)에 적용되는 로컬 .tool-versions 확인
-  dev-toolchain project <이름>   이름이 일치하는 프로젝트의 로컬 .tool-versions 조회
-  dev-toolchain sync             글로벌/로컬 .tool-versions의 @oss 목록 기준으로
-                                 upstream/ 클론, bundles/<태그>.bundle, <태그>/ 폴더 및
-                                 프로젝트별 .opensource/<이름> 심볼릭 링크 일괄 동기화
-  dev-toolchain workspace [status|link|bootstrap|capture|owner|tools] [--dry-run]
-                                 ~/githubs 저장소 배치·심볼릭 링크·담당(owner)·도구(tools)
-                                 상태 비교(status)·복원(link, bootstrap)·기록(capture)·감사(tools audit)
-  dev-toolchain runtime [matrix|inspect|check|patch]
-                                 전 저장소의 asdf 런타임 선언·상속·실사용 탐지 매트릭스 조회,
-                                 드리프트 검사(check), 주석(# @oss) 보존 패치 지정(patch)
-  dev-toolchain help (-h|--help) 이 도움말 출력
-  dev-toolchain -V (--version)   버전 정보 출력
+Examples:
+  dev-toolchain runtime matrix --json
+  dev-toolchain workspace tools status --json | cli-audit --from-stdin --strict
 
-2. 언어 런타임(asdf) 부트스트랩 & 설치 명령어:
-  dev-toolchain                  대화형 언어/버전 선택 설치기 실행
-  dev-toolchain --all --yes      선택 화면 없이 기본 언어/버전 일괄 설치
-  dev-toolchain --dry-run        실제 변경 없이 설치 예정 동작만 미리보기
-  dev-toolchain --local[=<dir>]  전역(~/.tool-versions) 대신 로컬 디렉터리에만 버전 고정
+Commands:
+  status        글로벌 SSOT(.tool-versions)의 언어 ${lang_count}종 · 오픈소스 ${oss_count}종(@oss) 전체 출력
+  current       현재 디렉터리(\$PWD)에 적용되는 로컬 .tool-versions 확인
+  project       이름이 일치하는 프로젝트의 로컬 .tool-versions 조회
+  sync          글로벌/로컬 .tool-versions의 @oss 목록 기준 upstream · bundles · current 일괄 동기화
+  workspace     ~/githubs 저장소 배치 · 심볼릭 링크 · 담당(owner) · 도구(tools) 상태 점검·복원·감사
+  runtime       전 저장소 asdf 런타임 매트릭스 조회(matrix) · 드리프트 검사(check) · 패치(patch)
 
-3. 제거 명령어:
-  dev-toolchain-uninstall [--yes] [--dry-run]
-                                 dev-toolchain이 설치한 런타임·플러그인·셸 설정 복원
+Options:
+  -h, --help          이 도움말을 출력하고 종료
+  -V, --version       도구 이름과 버전(SemVer)을 한 줄로 출력
+  --format text|json  지원 하위 명령어(workspace · runtime)의 출력 형식 지정 (기본값: text)
+  --json              RFC 8259 JSON 파이프 봉투 출력 (--format json 단축)
+  --dry-run           실제 변경 없이 예정 동작만 미리보기
+  --all, --yes        언어 런타임 비대화형 일괄 설치
 
-4. 오픈소스 디렉터리 구조 (opensource/in-use/<이름>/):
-  ├── upstream/                  원본 git clone (fetch/업데이트 모체)
-  ├── bundles/<버전>.bundle      특정 버전 git bundle 아카이브
-  ├── <버전>/                    다른 프로젝트가 심볼릭 링크로 참조하는 버전별 폴더
-  └── current -> <버전>          전역 기본 버전 심볼릭 링크
-==============================================================================
+Exit Codes:
+  0    정상 완료 또는 검증 통과
+  1    드리프트 검출 · 검증 실패 · 실행 오류
+  2    알 수 없는 옵션 또는 인자 문법 오류
+
+Environment:
+  NO_COLOR   비어 있지 않은 값 설정 시 ANSI 제어문자 출력 금지
 EOF
 }
 

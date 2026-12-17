@@ -44,6 +44,7 @@ conftest	brew	conftest
 dev-toolchain	repo	dev-tools/dev-toolchain
 dev-toolchain-uninstall	repo	dev-tools/dev-toolchain
 docker-compose	brew	docker-compose
+eng-standards	repo	dev-tools/engineering-standards
 fzf	oss	fzf
 fzf-tmux	oss	fzf
 gh	brew	gh
@@ -75,6 +76,8 @@ tmux	brew	tmux
 tmuxinator	brew	tmuxinator
 tokei	brew	tokei
 trivy	brew	trivy
+troubleshooting	repo	troubleshooting
+upkeep	repo	upkeep
 vim	brew	vim
 vulture	uv-tool	vulture
 work-order	repo	coralstay-software-factory/components/claude-code-agile-hooks

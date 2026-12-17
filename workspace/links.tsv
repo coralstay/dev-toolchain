@@ -27,6 +27,7 @@ githubs	bin/conftest	../opensource/in-use/conftest/current/bin/conftest
 githubs	bin/dev-toolchain	../dev-tools/dev-toolchain/install.sh
 githubs	bin/dev-toolchain-uninstall	../dev-tools/dev-toolchain/uninstall.sh
 githubs	bin/docker-compose	../opensource/in-use/docker-compose/current/bin/docker-compose
+githubs	bin/eng-standards	../dev-tools/engineering-standards/eng-standards.py
 githubs	bin/fzf	../opensource/in-use/fzf/current/bin/fzf
 githubs	bin/fzf-tmux	../opensource/in-use/fzf/current/bin/fzf-tmux
 githubs	bin/gh	../opensource/in-use/gh/current/bin/gh
@@ -58,6 +59,8 @@ githubs	bin/tmux	../opensource/in-use/tmux/current/bin/tmux
 githubs	bin/tmuxinator	../opensource/in-use/tmuxinator/current/bin/tmuxinator
 githubs	bin/tokei	../opensource/in-use/tokei/current/bin/tokei
 githubs	bin/trivy	../opensource/in-use/trivy/current/bin/trivy
+githubs	bin/troubleshooting	../troubleshooting/troubleshooting.py
+githubs	bin/upkeep	../upkeep/upkeep.py
 githubs	bin/vim	../opensource/in-use/vim/current/bin/vim
 githubs	bin/vulture	../opensource/in-use/vulture/current/bin/vulture
 githubs	bin/work-order	../coralstay-software-factory/components/claude-code-agile-hooks/scripts/work_order.py
@@ -82,6 +85,7 @@ home	.local/bin/conftest	~/githubs/bin/conftest
 home	.local/bin/dev-toolchain	~/githubs/bin/dev-toolchain
 home	.local/bin/dev-toolchain-uninstall	~/githubs/bin/dev-toolchain-uninstall
 home	.local/bin/docker-compose	~/githubs/bin/docker-compose
+home	.local/bin/eng-standards	~/githubs/bin/eng-standards
 home	.local/bin/fzf	~/githubs/bin/fzf
 home	.local/bin/fzf-tmux	~/githubs/bin/fzf-tmux
 home	.local/bin/gh	~/githubs/bin/gh
@@ -113,6 +117,8 @@ home	.local/bin/tmux	~/githubs/bin/tmux
 home	.local/bin/tmuxinator	~/githubs/bin/tmuxinator
 home	.local/bin/tokei	~/githubs/bin/tokei
 home	.local/bin/trivy	~/githubs/bin/trivy
+home	.local/bin/troubleshooting	~/githubs/bin/troubleshooting
+home	.local/bin/upkeep	~/githubs/bin/upkeep
 home	.local/bin/vim	~/githubs/bin/vim
 home	.local/bin/vulture	~/githubs/bin/vulture
 home	.local/bin/work-order	~/githubs/bin/work-order

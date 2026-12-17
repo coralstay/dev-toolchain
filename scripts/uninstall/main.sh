@@ -26,13 +26,32 @@ readonly SCRIPT_DIR
 readonly UNINSTALL_CLI_VERSION="1.0.0"
 
 print_uninstall_usage() {
-  printf '%s\n' "사용법 (Usage): dev-toolchain-uninstall [--yes] [--dry-run] [--format text|json] [--json] [-h|--help] [--version]"
-  printf '%s\n' "  --yes          확인 프롬프트 없이 즉시 제거 실행 (비대화형 환경 필수)"
-  printf '%s\n' "  --dry-run      실제 변경 없이 제거 예정 항목만 미리보기"
-  printf '%s\n' "  --format FMT   출력 형식 (text | json, 기본: text)"
-  printf '%s\n' "  --json         RFC 8259 JSON 파이프 봉투 출력(--format json 단축)"
-  printf '%s\n' "  -h, --help     이 도움말 출력"
-  printf '%s\n' "  --version      버전 정보 출력"
+  cat <<'EOF'
+dev-toolchain-uninstall — dev-toolchain 관리 심볼릭 링크 및 런타임 정리 도구
+
+Usage:
+  dev-toolchain-uninstall [--yes] [--dry-run] [--format text|json] [--json]
+
+Examples:
+  dev-toolchain-uninstall --dry-run --yes --json
+  dev-toolchain-uninstall --dry-run --yes --json | jq '.summary'
+
+Options:
+  -h, --help          이 도움말을 출력하고 종료
+  -V, --version       도구 이름과 버전(SemVer)을 한 줄로 출력
+  --yes               확인 프롬프트 없이 즉시 제거 실행 (비대화형 환경 필수)
+  --dry-run           실제 변경 없이 제거 예정 항목만 미리보기
+  --format text|json  출력 형식 지정 (기본값: text)
+  --json              RFC 8259 JSON 파이프 봉투 출력 (--format json 단축)
+
+Exit Codes:
+  0    정상 완료 또는 미리보기 성공
+  1    제거 단계 실행 오류
+  2    알 수 없는 옵션 또는 비대화형 환경에서 --yes 누락
+
+Environment:
+  NO_COLOR   비어 있지 않은 값 설정 시 ANSI 제어문자 출력 금지
+EOF
 }
 
 # Phase 1 (Split Phase): parse & validate ALL options BEFORE acquiring the lock (EC-15/31, POSIX G10).
