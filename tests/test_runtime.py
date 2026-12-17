@@ -448,8 +448,10 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
         )
         self.assertEqual(insp.returncode, 0, msg=insp.stderr)
         insp_data = json.loads(insp.stdout)
-        self.assertEqual(insp_data[0]["rel_path"], "dev-tools/alpha")
-        self.assertEqual(insp_data[0]["ignored_runtimes"], ["nodejs"])
+        self.assertEqual(insp_data["schema_version"], 1)
+        self.assertEqual(insp_data["tool"], "dev-toolchain")
+        self.assertEqual(insp_data["items"][0]["rel_path"], "dev-tools/alpha")
+        self.assertEqual(insp_data["items"][0]["ignored_runtimes"], ["nodejs"])
 
         chk = subprocess.run(
             [SYSTEM_PYTHON, str(SCRIPTS_DIR / "runtime"), "check", "--runtime", "python", "--format", "json"],

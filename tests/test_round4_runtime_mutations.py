@@ -229,22 +229,22 @@ class TestRuntimeCliMutations(unittest.TestCase):  # ---- 1
 
             exact_code, exact_out, _ = _invoke_runtime_cli(["inspect", "app", "--format", "json"], env_vars)
             self.assertEqual(exact_code, 0)
-            self.assertEqual([entry["rel_path"] for entry in json.loads(exact_out)], ["app"])
+            self.assertEqual([entry["rel_path"] for entry in json.loads(exact_out)["items"]], ["app"])
 
             sub_code, sub_out, _ = _invoke_runtime_cli(["inspect", "alpha", "--format", "json"], env_vars)
             self.assertEqual(sub_code, 0)
-            self.assertEqual([entry["rel_path"] for entry in json.loads(sub_out)], ["grp/alpha-svc"])
+            self.assertEqual([entry["rel_path"] for entry in json.loads(sub_out)["items"]], ["grp/alpha-svc"])
 
             abs_query = str(workspace_root / "app-extra")
             abs_code, abs_out, _ = _invoke_runtime_cli(["inspect", abs_query, "--format", "json"], env_vars)
             self.assertEqual(abs_code, 0)
-            self.assertEqual([entry["rel_path"] for entry in json.loads(abs_out)], ["app-extra"])
+            self.assertEqual([entry["rel_path"] for entry in json.loads(abs_out)["items"]], ["app-extra"])
 
             abs_only_code, abs_only_out, _ = _invoke_runtime_cli(
                 ["inspect", "home/githubs", "--format", "json"], env_vars
             )
             self.assertEqual(abs_only_code, 0)
-            self.assertEqual(len(json.loads(abs_only_out)), 3)
+            self.assertEqual(len(json.loads(abs_only_out)["items"]), 3)
 
             filtered_code, filtered_out, _ = _invoke_runtime_cli(
                 ["matrix", "--runtime", "python", "--format", "json"], env_vars
@@ -360,7 +360,7 @@ class TestRuntimeFormatterMutations(unittest.TestCase):
         self.assertIn('\n  "global_ssot": {', matrix_json)
         self.assertEqual(json.loads(matrix_json)["runtimes"], ["python"])
         inspect_json = json_formatter.format_inspect([detailed_report], ["python"])
-        self.assertEqual(json.loads(inspect_json)[0]["rel_path"], "svc-a")
+        self.assertEqual(json.loads(inspect_json)["items"][0]["rel_path"], "svc-a")
 
     def test_patch_table_rows_draft_status_diff_toggle_and_noop_exclusion(self) -> None:
         """Verify patch table rows, reason | draft_status, show_diff toggle, and NOOP diff exclusion."""

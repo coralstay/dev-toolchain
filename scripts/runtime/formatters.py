@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
-# updated_date: '2026-12-12'
+# updated_date: '2026-12-17'
 # ---
 # [왜] 기존 formatters.py 는 헤더에 없는 클래스명을 적고 5곳의 `output_format == 'json'/'markdown'` 분기를
 #   그대로 남겨 OCP 를 위반했으며, `format_patch_summary` 가 McCabe CC=32(상한 12) · `format_inspect_single_repo` 가
@@ -426,8 +426,15 @@ class JsonFormatter:
     ) -> str:
         """Render the matrix report as structured UTF-8 JSON."""
         del global_tool_versions_path, manifest_only
+        repo_items = [{"path": repo_report.rel_path, **repo_report.to_dict()} for repo_report in reports]
         return self.render_payload(
             {
+                "schema_version": 1,
+                "tool": "dev-toolchain",
+                "command": "runtime.matrix",
+                "verdict": "PASS",
+                "summary": {"repositories": len(reports), "runtimes": len(runtimes)},
+                "items": repo_items,
                 "global_ssot": global_versions,
                 "runtimes": runtimes,
                 "repositories": [repo_report.to_dict() for repo_report in reports],
@@ -435,27 +442,46 @@ class JsonFormatter:
         )
 
     def format_inspect(self, matches: list[RepoRuntimeReport], runtimes: list[str]) -> str:
-        """Render matched repository snapshots as a UTF-8 JSON array."""
+        """Render matched repository snapshots as canonical AE-01 UTF-8 JSON envelope."""
         del runtimes
-        return self.render_payload([matched_report.to_dict() for matched_report in matches])
-
-    def format_check(self, records: Sequence[CheckFindingRecord]) -> str:
-        """Render check findings and aggregate counts as UTF-8 JSON."""
+        matched_items = [{"path": matched_report.rel_path, **matched_report.to_dict()} for matched_report in matches]
         return self.render_payload(
             {
+                "schema_version": 1,
+                "tool": "dev-toolchain",
+                "command": "runtime.inspect",
+                "verdict": "PASS",
+                "summary": {"matches": len(matched_items)},
+                "items": matched_items,
+                "matches": matched_items,
+            }
+        )
+
+    def format_check(self, records: Sequence[CheckFindingRecord]) -> str:
+        """Render check findings and aggregate counts as canonical AE-01 UTF-8 JSON."""
+        finding_items = [
+            {
+                "path": record.report.rel_path,
+                "repository": record.report.rel_path,
+                "owner": record.report.owner,
+                "severity": str(record.finding.severity),
+                "code": str(record.finding.code),
+                "runtime": record.finding.runtime,
+                "message": record.finding.message,
+            }
+            for record in records
+        ]
+        return self.render_payload(
+            {
+                "schema_version": 1,
+                "tool": "dev-toolchain",
+                "command": "runtime.check",
+                "verdict": "PASS" if len(records) == 0 else "FAIL",
+                "summary": {"findings": len(records), "ok": len(records) == 0},
+                "items": finding_items,
                 "ok": len(records) == 0,
                 "count": len(records),
-                "findings": [
-                    {
-                        "repository": record.report.rel_path,
-                        "owner": record.report.owner,
-                        "severity": str(record.finding.severity),
-                        "code": str(record.finding.code),
-                        "runtime": record.finding.runtime,
-                        "message": record.finding.message,
-                    }
-                    for record in records
-                ],
+                "findings": finding_items,
             }
         )
 
@@ -469,11 +495,16 @@ class JsonFormatter:
         """Render patch mode, Counter action summary, and non-skipped items as JSON."""
         del show_diff
         relevant_items = [item for item in plan_items if item.action != PatchAction.SKIP_UNUSED]
+        has_errors = any(item.action == PatchAction.ERROR for item in plan_items)
         return self.render_payload(
             {
+                "schema_version": 1,
+                "tool": "dev-toolchain",
+                "command": "runtime.patch",
+                "verdict": "FAIL" if has_errors else "PASS",
                 "mode": "dry-run" if dry_run else "apply",
                 "summary": _summarize_patch_counts(plan_items),
-                "items": [plan_item.to_dict() for plan_item in relevant_items],
+                "items": [{"path": plan_item.rel_path, **plan_item.to_dict()} for plan_item in relevant_items],
             }
         )
 

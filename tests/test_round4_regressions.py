@@ -1197,7 +1197,8 @@ class TestRuntimeMutationCoverage(unittest.TestCase):
         self.assertTrue("감지된 asdf 런타임 없음" in insp_empty and "Findings: OK" in insp_empty)
 
         self.assertIn("OK:", runtime_formatters.format_check_output([], "table"))
-        self.assertEqual(json.loads(runtime_formatters.format_check_output([], "json")), {"ok": True, "count": 0, "findings": []})
+        check_ok_json = json.loads(runtime_formatters.format_check_output([], "json"))
+        self.assertEqual((check_ok_json["schema_version"], check_ok_json["tool"], check_ok_json["verdict"], check_ok_json["ok"], check_ok_json["count"], check_ok_json["findings"]), (1, "dev-toolchain", "PASS", True, 0, []))
         finding_record = runtime_models.CheckFindingRecord(rep_drift, rep_drift.findings[0])
         self.assertIn("총 1건", runtime_formatters.format_check_output([finding_record], "table"))
         check_bad_json = json.loads(runtime_formatters.format_check_output([finding_record], "json"))

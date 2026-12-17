@@ -6,7 +6,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-12-12'
+# updated_date: '2026-12-17'
 # ---
 # [왜] 기존 uninstall/main.sh 는 비-TTY 무인자 실행 시 확인 프롬프트를 건너뛰고 asdf·런타임·셸 설정을
 #   파괴적으로 전체 제거하는 P0 결함(횡단 CLI 감사 EC-01), 잠금 선점 후 인자 검증(EC-31), `-- --help`
@@ -26,18 +26,23 @@ readonly SCRIPT_DIR
 readonly UNINSTALL_CLI_VERSION="1.0.0"
 
 print_uninstall_usage() {
-  printf '%s\n' "사용법 (Usage): dev-toolchain-uninstall [--yes] [--dry-run] [-h|--help] [--version]"
-  printf '%s\n' "  --yes       확인 프롬프트 없이 즉시 제거 실행 (비대화형 환경 필수)"
-  printf '%s\n' "  --dry-run   실제 변경 없이 제거 예정 항목만 미리보기"
-  printf '%s\n' "  -h, --help  이 도움말 출력"
-  printf '%s\n' "  --version   버전 정보 출력"
+  printf '%s\n' "사용법 (Usage): dev-toolchain-uninstall [--yes] [--dry-run] [--format text|json] [--json] [-h|--help] [--version]"
+  printf '%s\n' "  --yes          확인 프롬프트 없이 즉시 제거 실행 (비대화형 환경 필수)"
+  printf '%s\n' "  --dry-run      실제 변경 없이 제거 예정 항목만 미리보기"
+  printf '%s\n' "  --format FMT   출력 형식 (text | json, 기본: text)"
+  printf '%s\n' "  --json         RFC 8259 JSON 파이프 봉투 출력(--format json 단축)"
+  printf '%s\n' "  -h, --help     이 도움말 출력"
+  printf '%s\n' "  --version      버전 정보 출력"
 }
 
 # Phase 1 (Split Phase): parse & validate ALL options BEFORE acquiring the lock (EC-15/31, POSIX G10).
 DRY_RUN=false
 AUTO_YES=false
+OUTPUT_FORMAT="text"
 end_of_options=false
-for arg in "$@"; do
+while [ "$#" -gt 0 ]; do
+  arg="$1"
+  shift
   if [ "$end_of_options" = "true" ]; then
     printf '%s\n' "Unknown option: $arg" >&2
     exit 2
@@ -54,6 +59,26 @@ for arg in "$@"; do
       ;;
     --dry-run) DRY_RUN=true ;;
     --yes) AUTO_YES=true ;;
+    --json) OUTPUT_FORMAT="json" ;;
+    --format)
+      if [ "$#" -eq 0 ]; then
+        printf '%s\n' "Missing value for --format (expected: text or json)" >&2
+        exit 2
+      fi
+      OUTPUT_FORMAT="$1"
+      shift
+      case "$OUTPUT_FORMAT" in
+        text|json) ;;
+        *) printf '%s\n' "Invalid --format value: $OUTPUT_FORMAT (expected: text or json)" >&2; exit 2 ;;
+      esac
+      ;;
+    --format=*)
+      OUTPUT_FORMAT="${arg#--format=}"
+      case "$OUTPUT_FORMAT" in
+        text|json) ;;
+        *) printf '%s\n' "Invalid --format value: $OUTPUT_FORMAT (expected: text or json)" >&2; exit 2 ;;
+      esac
+      ;;
     *)
       printf '%s\n' "Unknown option: $arg" >&2
       exit 2
@@ -100,15 +125,23 @@ if ! $AUTO_YES; then
   fi
 fi
 
-# Phase 2: acquire exclusive lock shared with install/main.sh.
-acquire_lock  # ---- 4
-trap 'release_lock' EXIT
+# Phase 2: acquire exclusive lock shared with install/main.sh (skip lock on read-only --dry-run).
+if [ "$DRY_RUN" != "true" ]; then
+  acquire_lock  # ---- 4
+  trap 'release_lock' EXIT
+fi
 trap 'handle_interrupt INT' INT  # ---- 5
 trap 'handle_interrupt TERM' TERM
 
-printf '%s\n' "langtoolchain uninstaller"
-printf '%s%s\n' "This will remove asdf, every asdf-managed runtime," \
-  " the related Homebrew packages, and the shell config this tool added."
+if [ "$OUTPUT_FORMAT" = "json" ]; then
+  printf '%s\n' "langtoolchain uninstaller" >&2
+  printf '%s%s\n' "This will remove asdf, every asdf-managed runtime," \
+    " the related Homebrew packages, and the shell config this tool added." >&2
+else
+  printf '%s\n' "langtoolchain uninstaller"
+  printf '%s%s\n' "This will remove asdf, every asdf-managed runtime," \
+    " the related Homebrew packages, and the shell config this tool added."
+fi
 
 confirm_uninstall
 
@@ -119,16 +152,35 @@ for phase in \
   04_remove_system_deps.sh \
   05_purge_asdf_core.sh  # ---- 6
 do
-  run_phase "$SCRIPT_DIR/$phase"
+  if [ "$OUTPUT_FORMAT" = "json" ]; then
+    run_phase "$SCRIPT_DIR/$phase" >&2
+  else
+    run_phase "$SCRIPT_DIR/$phase"
+  fi
 done
 
-printf '\n'
+if [ "$OUTPUT_FORMAT" != "json" ]; then
+  printf '\n'
+fi
 set +e  # ---- 7
-sh "$SCRIPT_DIR/06_validate_teardown.sh"
+if [ "$OUTPUT_FORMAT" = "json" ]; then
+  sh "$SCRIPT_DIR/06_validate_teardown.sh" >&2
+else
+  sh "$SCRIPT_DIR/06_validate_teardown.sh"
+fi
 readonly VALIDATION_EXIT_CODE=$?  # ---- 8
 set -e
 
-if [ "$DRY_RUN" = "true" ]; then
+if [ "$OUTPUT_FORMAT" = "json" ]; then
+  _verdict="PASS"
+  if [ "$DRY_RUN" != "true" ] && [ "$VALIDATION_EXIT_CODE" -ne 0 ]; then
+    _verdict="FAIL"
+  fi
+  printf '%s\n' "{\"schema_version\":1,\"tool\":\"dev-toolchain-uninstall\",\"command\":\"uninstall\",\"verdict\":\"${_verdict}\",\"summary\":{\"dry_run\":${DRY_RUN},\"phases\":6,\"validation_exit_code\":${VALIDATION_EXIT_CODE}},\"items\":[{\"phase\":\"01_uninstall_runtimes.sh\",\"status\":\"completed\"},{\"phase\":\"02_remove_plugins.sh\",\"status\":\"completed\"},{\"phase\":\"03_clean_env_vars.sh\",\"status\":\"completed\"},{\"phase\":\"04_remove_system_deps.sh\",\"status\":\"completed\"},{\"phase\":\"05_purge_asdf_core.sh\",\"status\":\"completed\"},{\"phase\":\"06_validate_teardown.sh\",\"status\":\"completed\",\"exit_code\":${VALIDATION_EXIT_CODE}}]}"
+  if [ "$DRY_RUN" != "true" ] && [ "$VALIDATION_EXIT_CODE" -ne 0 ]; then
+    exit "$VALIDATION_EXIT_CODE"
+  fi
+elif [ "$DRY_RUN" = "true" ]; then
   printf '%s\n' "Dry run complete. Nothing was actually removed or changed."
 elif [ "$VALIDATION_EXIT_CODE" -eq 0 ]; then
   printf '%s\n' "Removal complete. Run 'exec \$SHELL' to start a fresh session."

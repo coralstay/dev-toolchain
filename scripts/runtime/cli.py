@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-11'
-# updated_date: '2026-12-12'
+# updated_date: '2026-12-17'
 # ---
 # [왜] 기존 cli.py 는 비기본 런타임 검사 누락·CC=16·위치 결합 외에 matrix/check `--runtime` 인자의
 #   선행 `-` 옵션 주입 검증(CWE-88)이 빠져 있었다. 마틴 파울러(Split Phase · Extract Function),
@@ -43,6 +43,26 @@ from .tool_versions import (
     validate_runtime_name,
     validate_version_value,
 )
+
+
+def _resolve_runtime_format(args: argparse.Namespace) -> str:
+    if getattr(args, "json_output", False):
+        return "json"
+    selected = str(getattr(args, "format", "table"))
+    return "table" if selected == "text" else selected
+
+
+def _add_runtime_format_flags(
+    subparser: argparse.ArgumentParser,
+    choices: tuple[str, ...] = ("table", "text", "json"),
+) -> None:
+    subparser.add_argument("--format", choices=choices, default="table")
+    subparser.add_argument(
+        "--json",
+        dest="json_output",
+        action="store_true",
+        help="RFC 8259 JSON 파이프 봉투 출력(--format json 단축)",
+    )
 
 
 def _active_runtimes(
@@ -102,7 +122,7 @@ def run_matrix_command(args: argparse.Namespace) -> int:
             global_versions,
             runtimes,
             reports,
-            args.format,
+            _resolve_runtime_format(args),
             manifest_only=args.manifest_only,
         )
     )
@@ -132,7 +152,7 @@ def run_inspect_command(args: argparse.Namespace) -> int:
         runtime_name: entry.version for runtime_name, entry in global_doc.runtimes.items()
     }
     runtimes = _active_runtimes(global_versions, matches, None)
-    print(format_inspect_output(matches, runtimes, args.format))
+    print(format_inspect_output(matches, runtimes, _resolve_runtime_format(args)))
     return 0
 
 
@@ -154,7 +174,7 @@ def run_check_command(args: argparse.Namespace) -> int:
         for repo_report in reports
         for finding in repo_report.findings
     ]
-    print(format_check_output(finding_records, args.format))
+    print(format_check_output(finding_records, _resolve_runtime_format(args)))
     return 0 if not finding_records else 1
 
 
@@ -266,7 +286,7 @@ def run_patch_command(args: argparse.Namespace) -> int:
         format_patch_summary(
             executed_items,
             dry_run=dry_run,
-            output_format=args.format,
+            output_format=_resolve_runtime_format(args),
             show_diff=not args.no_diff,
         )
     )
@@ -337,7 +357,7 @@ def _add_patch_subparser(subparsers: argparse._SubParsersAction) -> None:
     )
     for flag_name, help_text in _PATCH_BOOL_FLAGS:
         patch_parser.add_argument(flag_name, action="store_true", help=help_text)
-    patch_parser.add_argument("--format", choices=("table", "json"), default="table")
+    _add_runtime_format_flags(patch_parser)
     patch_parser.set_defaults(func=run_patch_command)
 
 
@@ -355,9 +375,7 @@ def build_parser() -> argparse.ArgumentParser:
     matrix_parser = subparsers.add_parser("matrix", help="전체 저장소 × 런타임 매트릭스 조회")
     matrix_parser.add_argument("--runtime", help="특정 런타임 1종만 필터링 (예: python)")
     _add_common_inspect_flags(matrix_parser)
-    matrix_parser.add_argument(
-        "--format", choices=("table", "json", "markdown"), default="table"
-    )
+    _add_runtime_format_flags(matrix_parser, choices=("table", "text", "json", "markdown"))
     matrix_parser.set_defaults(func=run_matrix_command)
 
     inspect_parser = subparsers.add_parser(
@@ -367,7 +385,7 @@ def build_parser() -> argparse.ArgumentParser:
         "repo", help="저장소 상대 경로 또는 부분 일치 문자열 (예: databases)"
     )
     _add_common_inspect_flags(inspect_parser)
-    inspect_parser.add_argument("--format", choices=("table", "json"), default="table")
+    _add_runtime_format_flags(inspect_parser)
     inspect_parser.set_defaults(func=run_inspect_command)
 
     check_parser = subparsers.add_parser(
@@ -375,7 +393,7 @@ def build_parser() -> argparse.ArgumentParser:
     )
     check_parser.add_argument("--runtime", help="특정 런타임 1종만 검사")
     _add_common_inspect_flags(check_parser)
-    check_parser.add_argument("--format", choices=("table", "json"), default="table")
+    _add_runtime_format_flags(check_parser)
     check_parser.set_defaults(func=run_check_command)
 
     _add_patch_subparser(subparsers)
