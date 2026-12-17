@@ -8,6 +8,7 @@
 # 갱신: dev-toolchain workspace capture (손으로 고쳐도 되지만 capture 가 다시 쓴다)
 .github-profile	git@github.com:coralstay/coralstay.git	antigravity
 bin	git@github.com:coralstay/bin.git	antigravity
+canary-rollout-lab	git@github.com:coralstay/canary-rollout-lab.git	antigravity
 cli-showcase	git@github.com:coralstay/cli-showcase.git	antigravity
 coralstay-software-factory	git@github.com:coralstay/coralstay-software-factory.git	antigravity
 coralstay-software-factory/components/agent-orchestrator	git@github.com:coralstay/agent-orchestrator.git	antigravity

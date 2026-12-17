@@ -460,6 +460,7 @@ def _tools_extra(t):
 OWNERS = {
     ".github-profile": "antigravity",
     "bin": "antigravity",
+    "canary-rollout-lab": "antigravity",
     "cli-showcase": "antigravity",
     "coralstay-software-factory": "antigravity",
     "coralstay-software-factory/components/agent-orchestrator": "antigravity",
