@@ -808,7 +808,7 @@ class TestWorkspace(unittest.TestCase):
             elif len(row) == 4 and row[1] == "repo":
                 self.assertTrue(row[3].startswith("build: "), row)
         prereqs = {r[0] for r in rows if r[1] == "prereq"}
-        self.assertTrue({"xcode-clt", "homebrew", "claude", "enclave-ssh-queue"} <= prereqs)
+        self.assertTrue({"xcode-clt", "homebrew", "claude"} <= prereqs)
         kinds = [r[1] == "prereq" for r in rows]
         self.assertEqual(kinds, sorted(kinds, reverse=True))
         names = [r[0] for r in rows if r[1] != "prereq"]

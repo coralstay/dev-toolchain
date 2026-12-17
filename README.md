@@ -206,7 +206,6 @@ home      .tool-versions      ~/githubs/dev-tools/dev-toolchain/.tool-versions
 ```text
 # workspace/tools.tsv — <명령><TAB><공급자><TAB><패키지>[<TAB><비고>]
 homebrew            prereq   dev-toolchain           check: which brew
-enclave-ssh-queue   prereq   cask:enclave-ssh-queue  check: cask enclave-ssh-queue  # 독립 산출물(coralstay/homebrew-tap)
 gh                  brew     gh
 tflint              cask     tflint
 vulture             uv-tool  vulture
@@ -215,7 +214,7 @@ agent-orchestrator  repo     coralstay-software-factory/components/agent-orchest
 jq                  system   /usr/bin/jq
 ```
 
-> **독립 산출물 연동 방향**: `enclave-ssh-queue`는 `dev-toolchain`에 종속되지 않는 완전 독립 macOS 네이티브 앱(`coralstay/homebrew-tap` 배포)입니다. `dev-toolchain`은 `workspace/tools.tsv`의 선행 도구(`prereq`)로 설치 여부만 단방향 점검합니다(`dev-toolchain ──▶ homebrew-tap ──▶ enclave-ssh-queue`, 역방향 종속 `0`).
+> **SSH·서명 키 관리 분리 (결합 `0`)**: 사람·기계(AI) GitHub 인증·커밋 서명 키 관리는 `dev-toolchain` 범위에서 완전히 분리되어 독립 모듈인 [`enclave-ssh-queue`](https://github.com/coralstay/enclave-ssh-queue)(`enclave-ssh-queue identity`, [`coralstay/homebrew-tap`](https://github.com/coralstay/homebrew-tap) 배포)가 전담합니다. `dev-toolchain`은 언어 런타임·`@oss`·`~/githubs/bin`과 저장소 배치만 관리합니다.
 
 | 명령                                  | 하는 일                                                                                                  |
 | ------------------------------------- | -------------------------------------------------------------------------------------------------------- |
