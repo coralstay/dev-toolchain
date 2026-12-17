@@ -30,23 +30,24 @@ ensure_brew_on_path
 step "Phase 4: Removing system build dependencies (Homebrew)"
 
 set -f
+# Query Homebrew once instead of once per formula — avoids 6x Ruby startup overhead.
 # shellcheck disable=SC2086
-for pkg in $LT_BUILD_DEPS; do
-  # Only try to uninstall what's actually installed — brew would otherwise
-  # just error on an already-absent formula. `&>` is a bash-only shorthand
-  # for redirecting both stdout and stderr — POSIX only has `>x 2>&1`.
-  if brew list "$pkg" >/dev/null 2>&1; then  # ---- 1
-    log "Uninstalling $pkg ..."
-    # Homebrew refuses to uninstall a formula something else still depends
-    # on; treat that refusal as informational, not fatal, since these
-    # formulas are commonly shared with other tools on the machine.
-    if run brew uninstall "$pkg"; then  # ---- 2
-      lt_report removed "Homebrew package: $pkg"
-    else
-      log "  Skipped $pkg (likely required by another package)."
-    fi
+installed_list="$(brew list --versions $LT_BUILD_DEPS 2>/dev/null || true)"  # ---- 1
+while IFS= read -r line; do
+  [ -n "$line" ] || continue
+  pkg="${line%% *}"
+  log "Uninstalling $pkg ..."
+  # Homebrew refuses to uninstall a formula something else still depends
+  # on; treat that refusal as informational, not fatal, since these
+  # formulas are commonly shared with other tools on the machine.
+  if run brew uninstall "$pkg"; then  # ---- 2
+    lt_report removed "Homebrew package: $pkg"
+  else
+    log "  Skipped $pkg (likely required by another package)."
   fi
-done
+done <<EOF
+$installed_list
+EOF
 set +f
 
 # ======== 노트 ========

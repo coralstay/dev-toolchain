@@ -153,7 +153,7 @@ def _normalize_system_exit(exc: SystemExit) -> int:
         _silence_broken_stdout()
         if isinstance(exc.code, int) and exc.code != 0:
             return exc.code
-        return 0
+        return 141
     if exc.code is None:
         return 0
     if isinstance(exc.code, int):
@@ -170,13 +170,17 @@ def run_with_clean_sigpipe(main_callable: Callable[[], int]) -> int:
     """Execute a CLI entrypoint while suppressing BrokenPipeError noise on early pipe close."""
     try:
         exit_code = int(main_callable())
-        sys.stdout.flush()
+        try:
+            sys.stdout.flush()
+        except BrokenPipeError:
+            _silence_broken_stdout()
+            return exit_code if exit_code != 0 else 141
         return exit_code
     except SystemExit as exc:
         return _normalize_system_exit(exc)
     except BrokenPipeError:
         _silence_broken_stdout()
-        return 0
+        return 141
     except KeyboardInterrupt:
         return 130
 

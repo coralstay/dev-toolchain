@@ -354,14 +354,14 @@ class TestCoreKernelMutationCoverage(unittest.TestCase):
 
         with mock.patch.object(process, "_silence_broken_stdout") as silence_spy:
             exit_pipe = process.run_with_clean_sigpipe(lambda: (_ for _ in ()).throw(BrokenPipeError()))
-        self.assertEqual(exit_pipe, 0)
+        self.assertEqual(exit_pipe, 141)
         silence_spy.assert_called_once()
 
         broken_stdout = mock.MagicMock()
         broken_stdout.flush.side_effect = BrokenPipeError()
         with mock.patch.object(process.sys, "stdout", broken_stdout):
             with mock.patch.object(process, "_silence_broken_stdout") as silence_spy:
-                for code, expected in ((1, 1), (2, 2), (-1, -1), (0, 0), (None, 0)):
+                for code, expected in ((1, 1), (2, 2), (-1, -1), (0, 141), (None, 141)):
                     self.assertEqual(process._normalize_system_exit(SystemExit(code)), expected)
                 self.assertEqual(silence_spy.call_count, 5)
 

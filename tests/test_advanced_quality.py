@@ -392,7 +392,7 @@ class TestFaultInjectionAndChaos(unittest.TestCase):  # ---- 1
             self.assertIsNone(execution_verifier.read_venv_python_version(str(repo)))
 
     def test_fi01_sigpipe_clean_exit_zero_stderr(self) -> None:
-        """Verify EC-04 / FI-01: immediately closed pipe emits 0 stderr and exit 0 (no SystemExit 120 bypass)."""
+        """Verify EC-04 / FI-01: immediately closed pipe emits 0 stderr and POSIX exit 141 (no SystemExit 120 bypass)."""
         commands = (
             [sys.executable, "-B", str(SCRIPTS_DIR / "workspace.py"), "--help"],
             [sys.executable, "-B", str(SCRIPTS_DIR / "workspace.py"), "--version"],
@@ -410,7 +410,7 @@ class TestFaultInjectionAndChaos(unittest.TestCase):  # ---- 1
                 completed = subprocess.run(argv, env=env, stdout=write_fd, stderr=subprocess.PIPE, timeout=5, check=False)
             finally:
                 os.close(write_fd)
-            self.assertEqual(completed.returncode, 0, f"Closed-pipe exit {completed.returncode} for {argv}: {completed.stderr!r}")
+            self.assertEqual(completed.returncode, 141, f"Closed-pipe exit {completed.returncode} for {argv}: {completed.stderr!r}")
             self.assertEqual(completed.stderr, b"", f"SIGPIPE leaked stderr for {argv}: {completed.stderr!r}")
 
     def test_ec15_timeout_reaps_child_and_temp_dir(self) -> None:

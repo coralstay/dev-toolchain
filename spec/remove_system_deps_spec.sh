@@ -37,12 +37,15 @@ Describe 'scripts/uninstall/04_remove_system_deps.sh'
   It 'uninstalls every installed LT_BUILD_DEPS formula'
     Mock brew
       case "$1 $2" in
-        "list openssl@3") exit 0 ;;
-        "list readline") exit 0 ;;
-        "list sqlite3") exit 0 ;;
-        "list xz") exit 0 ;;
-        "list zlib") exit 0 ;;
-        "list tcl-tk") exit 0 ;;
+        "list --versions")
+          printf '%s\n' \
+            'openssl@3 3.6.4' \
+            'readline 8.3.3' \
+            'sqlite3 3.53.4' \
+            'xz 5.8.5' \
+            'zlib 1.3.2' \
+            'tcl-tk 9.0.3'
+          ;;
         "uninstall openssl@3") echo "UNINSTALLED: $2" ;;
         "uninstall readline") echo "UNINSTALLED: $2" ;;
         "uninstall sqlite3") echo "UNINSTALLED: $2" ;;
@@ -59,12 +62,7 @@ Describe 'scripts/uninstall/04_remove_system_deps.sh'
   It 'skips a formula that is not installed, without erroring'
     Mock brew
       case "$1 $2" in
-        "list openssl@3") exit 1 ;;
-        "list readline") exit 1 ;;
-        "list sqlite3") exit 1 ;;
-        "list xz") exit 1 ;;
-        "list zlib") exit 1 ;;
-        "list tcl-tk") exit 1 ;;
+        "list --versions") exit 1 ;;
         uninstall*) echo "UNEXPECTED UNINSTALL: $2" ;;
       esac
     End
@@ -76,12 +74,7 @@ Describe 'scripts/uninstall/04_remove_system_deps.sh'
   It 'treats "required by another package" as informational, not fatal'  # ---- 1
     Mock brew
       case "$1 $2" in
-        "list openssl@3") exit 0 ;;
-        "list readline") exit 1 ;;
-        "list sqlite3") exit 1 ;;
-        "list xz") exit 1 ;;
-        "list zlib") exit 1 ;;
-        "list tcl-tk") exit 1 ;;
+        "list --versions") echo 'openssl@3 3.6.4' ;;
         "uninstall openssl@3") exit 1 ;;
       esac
     End
