@@ -17,6 +17,8 @@ pyproject	freeride/handcrafted-python:hc	handcrafted-python 저장소 전용 파
 pyproject	media-orchestrator:doc-repro	media-orchestrator 문서 장애 재현 번들 전용 CLI (전역 횡단 도구 아님)
 repo	dev-tools/ebpf-wire-to-code-tracer/bin/kray	~/githubs/bin/krayctl 로 이미 전역 진입점이 등록된 저장소 내부 별칭 래퍼
 repo	dev-tools/ebpf-wire-to-code-tracer/install.sh	원격 릴리스 최초 부트스트랩 설치 스크립트 (직접 호출 CLI 아님)
+repo	dev-tools/engineering-baselines/arch-fitness.py	저장소 로컬 정적 아키텍처 적합도 게이트 진입점 (README 경계 명시 · 전역 bin 미노출)
+repo	dev-tools/engineering-baselines/mut-audit.py	저장소 로컬 AST 변이 테스트 게이트 진입점 (README 경계 명시 · 전역 bin 미노출)
 repo	dev-tools/omnivim/bin/check	omnivim 편집 드릴 전용 채점기 (전역 횡단 도구 아님)
 repo	dev-tools/omnivim/bin/omnivim	omnivim 편집 드릴 전용 CLI (전역 횡단 도구 아님)
 repo	dev-tools/omnivim/bin/omnivim-ai	omnivim 편집 드릴 전용 보조 러너 (전역 횡단 도구 아님)

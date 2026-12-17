@@ -22,6 +22,7 @@ githubs	bin/central-docs	../dev-tools/central-docs-collector/central-docs-collec
 githubs	bin/checkov	../opensource/in-use/checkov/current/bin/checkov
 githubs	bin/ck	../session-checkpoints/ckpt.py
 githubs	bin/cli-audit	../dev-tools/engineering-baselines/cli-audit.py
+githubs	bin/cli-catalog	../dev-tools/engineering-baselines/cli-catalog.py
 githubs	bin/conftest	../opensource/in-use/conftest/current/bin/conftest
 githubs	bin/dev-toolchain	../dev-tools/dev-toolchain/install.sh
 githubs	bin/dev-toolchain-uninstall	../dev-tools/dev-toolchain/uninstall.sh
@@ -76,6 +77,7 @@ home	.local/bin/central-docs	~/githubs/bin/central-docs
 home	.local/bin/checkov	~/githubs/bin/checkov
 home	.local/bin/ck	~/githubs/bin/ck
 home	.local/bin/cli-audit	~/githubs/bin/cli-audit
+home	.local/bin/cli-catalog	~/githubs/bin/cli-catalog
 home	.local/bin/conftest	~/githubs/bin/conftest
 home	.local/bin/dev-toolchain	~/githubs/bin/dev-toolchain
 home	.local/bin/dev-toolchain-uninstall	~/githubs/bin/dev-toolchain-uninstall
