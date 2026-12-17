@@ -8,10 +8,10 @@
 # 갱신: dev-toolchain workspace capture (손으로 고쳐도 되지만 capture 가 다시 쓴다)
 .github-profile	git@github.com:coralstay/coralstay.git	antigravity
 bin	git@github.com:coralstay/bin.git	antigravity
-coralstay-software-factory	git@github.com:coralstay/coralstay-software-factory.git	claude
-coralstay-software-factory/components/agent-orchestrator	git@github.com:coralstay/agent-orchestrator.git	claude
-coralstay-software-factory/components/claude-code-agile-hooks	git@github.com:coralstay/claude-code-agile-hooks.git	claude
-coralstay-software-factory/components/coding-agent-git-commit-tool	git@github.com:coralstay/coding-agent-git-commit-tool.git	claude
+coralstay-software-factory	git@github.com:coralstay/coralstay-software-factory.git	antigravity
+coralstay-software-factory/components/agent-orchestrator	git@github.com:coralstay/agent-orchestrator.git	antigravity
+coralstay-software-factory/components/claude-code-agile-hooks	git@github.com:coralstay/claude-code-agile-hooks.git	antigravity
+coralstay-software-factory/components/coding-agent-git-commit-tool	git@github.com:coralstay/coding-agent-git-commit-tool.git	antigravity
 dev-tools/central-docs-collector	git@github.com:coralstay/central-docs-collector.git	antigravity
 dev-tools/dev-toolchain	git@github.com:coralstay/dev-toolchain.git	antigravity
 dev-tools/ebpf-wire-to-code-tracer	git@github.com:coralstay/ebpf-wire-to-code-tracer.git	antigravity
@@ -35,5 +35,5 @@ media-orchestrator	git@github.com:coralstay/media-orchestrator.git	antigravity
 session-checkpoints	git@github.com:coralstay/session-checkpoints.git	null
 settlebook	git@github.com:coralstay/settlebook.git	antigravity
 toy-project/react-next-spring-postgresql-terraform-aws	git@github.com:coralstay/react-next-spring-postgresql-terraform-aws.git	claude-other
-troubleshooting	git@github.com:coralstay/troubleshooting.git	claude
+troubleshooting	git@github.com:coralstay/troubleshooting.git	antigravity
 upkeep	git@github.com:coralstay/upkeep.git	antigravity

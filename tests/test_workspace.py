@@ -456,14 +456,14 @@ def _tools_extra(t):
 
 
 # TASK-179: 저장소별 에이전트 담당(repos.tsv 3번째 열)과 workspace owner
-# 유저 결정(2026-11-22, 2026-12-10 대문·공통 규칙 4종 조정)의 분담표. 커밋된 workspace/repos.tsv 가 이 표와 같아야 한다.
+# 유저 결정(2026-11-22, 2026-12-10 대문·공통 규칙 4종 조정, 2026-12-17 claude 5종 이관)의 분담표. 커밋된 workspace/repos.tsv 가 이 표와 같아야 한다.
 OWNERS = {
     ".github-profile": "antigravity",
     "bin": "antigravity",
-    "coralstay-software-factory": "claude",
-    "coralstay-software-factory/components/agent-orchestrator": "claude",
-    "coralstay-software-factory/components/claude-code-agile-hooks": "claude",
-    "coralstay-software-factory/components/coding-agent-git-commit-tool": "claude",
+    "coralstay-software-factory": "antigravity",
+    "coralstay-software-factory/components/agent-orchestrator": "antigravity",
+    "coralstay-software-factory/components/claude-code-agile-hooks": "antigravity",
+    "coralstay-software-factory/components/coding-agent-git-commit-tool": "antigravity",
     "dev-tools/central-docs-collector": "antigravity",
     "dev-tools/dev-toolchain": "antigravity",
     "dev-tools/ebpf-wire-to-code-tracer": "antigravity",
@@ -487,7 +487,7 @@ OWNERS = {
     "session-checkpoints": "null",
     "settlebook": "antigravity",
     "toy-project/react-next-spring-postgresql-terraform-aws": "claude-other",
-    "troubleshooting": "claude",
+    "troubleshooting": "antigravity",
     "upkeep": "antigravity",
 }
 

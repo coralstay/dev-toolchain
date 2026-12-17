@@ -62,3 +62,12 @@ status: accepted
 
 대문 동기화(`.github-profile`)와 전 저장소 공통 규칙·툴체인 수정 때마다 세션을 오가는 핸드오프 병목을 없애기 위해, 1저장소 1담당 원칙은 유지하면서 아래 4개 저장소의 담당 열(`workspace/repos.tsv`)을 `claude` → `antigravity`로 조정했다:
 - `.github-profile`, `upkeep`, `dev-tools/dev-toolchain`, `dev-tools/source-header`
+
+## 2026-12-17 유저 담당 조정: `claude` 담당 5개 저장소를 `antigravity` 담당으로 이관
+
+유저 확정(2026-12-17)에 따라 기존 `claude` 담당 5개 저장소의 담당 열(`workspace/repos.tsv`)을 `claude` → `antigravity`로 이관했다(`claude-other` 1개 및 `null` 1개는 유지):
+- `coralstay-software-factory`
+- `coralstay-software-factory/components/agent-orchestrator`
+- `coralstay-software-factory/components/claude-code-agile-hooks`
+- `coralstay-software-factory/components/coding-agent-git-commit-tool`
+- `troubleshooting`
