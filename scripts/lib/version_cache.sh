@@ -126,6 +126,7 @@ lt_cache_version() {
     return 1
   fi
   mkdir -p "$cache_dir"
+  chmod 700 "$cache_dir" 2>/dev/null || true
   tmp_file="$(mktemp "$cache_dir/.version-cache.XXXXXX")" || return 1
   if [ -f "$LT_VERSION_CACHE_FILE" ]; then
     awk -v prefix="${plugin}|||" \
@@ -266,6 +267,7 @@ EOF
     return 1
   fi
   mkdir -p "$cache_dir"
+  chmod 700 "$cache_dir" 2>/dev/null || true
   tmp_file="$(mktemp "$cache_dir/.version-list-cache.XXXXXX")" || return 1
   if [ -f "$LT_VERSION_LIST_CACHE_FILE" ]; then
     awk -v prefix="${plugin}|||" \

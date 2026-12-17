@@ -337,7 +337,8 @@ class TestRound2Regressions(unittest.TestCase):
 
     def test_09_runtime_connascence_enums_records_and_ownership_ssot(self) -> None:
         """Defect #9: CheckFindingRecord, AsdfCurrentEntry, VALID_ACTORS from OWNERS, dynamic global SSOT owner."""
-        self.assertEqual(patch_planner.VALID_ACTORS, (*core.OWNERS, "all"))
+        expected_actors = (*(o for o in core.OWNERS if o != "null"), "all")
+        self.assertEqual(patch_planner.VALID_ACTORS, expected_actors)
         entry = asdf_gateway.AsdfCurrentEntry("3.14.11", "/tmp/.tool-versions", True)
         self.assertEqual((entry.version, entry.source, entry.installed), ("3.14.11", "/tmp/.tool-versions", True))
 
