@@ -20,6 +20,7 @@ dev-tools/engineering-standards	git@github.com:coralstay/engineering-standards.g
 dev-tools/omnivim	git@github.com:coralstay/omnivim.git	antigravity
 dev-tools/requirements-engineering	git@github.com:coralstay/requirements-engineering.git	antigravity
 dev-tools/source-header	git@github.com:coralstay/source-header.git	antigravity
+enclave-ssh-queue	git@github.com:coralstay/enclave-ssh-queue.git	antigravity
 freeride	git@github.com:coralstay/freeride.git	antigravity
 freeride/cloud-devops	git@github.com:coralstay/cloud-devops.git	antigravity
 freeride/coding-style-refactoring-principles	git@github.com:coralstay/coding-style-refactoring-principles.git	antigravity

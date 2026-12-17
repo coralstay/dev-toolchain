@@ -149,7 +149,11 @@ def build_world(tmp_path: Path) -> World:
     w.symlink(w.home / ".local" / "bin" / "tool", str(w.root / "bin" / "tool"))
     w.symlink(w.home / ".tool-versions", str(w.root / "alpha" / "README"))
 
-    # noise that capture must ignore (depth-2 opensource/top-oss + depth-3 opensource/in-use/x)
+    # noise that capture must ignore (depth-2 opensource/top-oss + .worktrees/* + depth-3 opensource/in-use/x)
+    worktree_scratch = w.root / ".worktrees" / "alpha-feature"
+    worktree_scratch.mkdir(parents=True)
+    w.git("init", "-q", str(worktree_scratch))
+    w.git("remote", "add", "origin", w.url_alpha, cwd=worktree_scratch)
     oss_top = w.root / "opensource" / "top-oss"
     oss_top.mkdir(parents=True)
     w.git("init", "-q", str(oss_top))
@@ -468,6 +472,7 @@ OWNERS = {
     "dev-tools/omnivim": "antigravity",
     "dev-tools/requirements-engineering": "antigravity",
     "dev-tools/source-header": "antigravity",
+    "enclave-ssh-queue": "antigravity",
     "freeride": "antigravity",
     "freeride/cloud-devops": "antigravity",
     "freeride/coding-style-refactoring-principles": "antigravity",

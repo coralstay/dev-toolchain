@@ -5,7 +5,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
-# updated_date: '2026-12-13'
+# updated_date: '2026-12-17'
 # ---
 # [왜] 기존 WorkspaceContext 가 WorkspacePaths 의 7개 필드를 복사해 매 호출마다 to_paths() 로 재생성했고,
 #   workspace 전용 probe_homebrew_prefix·uv_tool_dir 가 core/paths.py 에 누출되어 CRP 를 위반했으며,
@@ -38,7 +38,7 @@ from toolchain.core.process import run_captured
 
 PROBE_TIMEOUT_SECONDS = 15
 REPO_SCAN_MAX_DEPTH = 3
-SCAN_EXCLUDE_TOP = ("opensource",)
+SCAN_EXCLUDE_TOP = ("opensource", ".worktrees")
 SCAN_EXCLUDE_NAMES = (".git", ".venv", "node_modules")
 HOME_LINK_DIRS = ("", ".local/bin", ".oh-my-zsh/custom/plugins")
 DEFAULT_GIT_TIMEOUT = 300
