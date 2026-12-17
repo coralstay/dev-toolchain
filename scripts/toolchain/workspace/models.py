@@ -71,7 +71,7 @@ LINKS_HEADER = (
 )
 
 TOOL_PROVIDERS = ("brew", "cask", "uv-tool", "oss", "repo", "system", "prereq")
-PREREQ_ORDER = ("xcode-clt", "homebrew", "git", "python3", "uv", "java", "claude", "secretive")
+PREREQ_ORDER = ("xcode-clt", "homebrew", "git", "python3", "uv", "java", "claude", "enclave-ssh-queue")
 PREREQ_METHODS = ("manual", "xcode-clt", "dev-toolchain")
 PREREQ_CHECKS = ("which", "run", "cask")
 ALLOWED_PREREQ_RUN_PROBES: frozenset[tuple[str, ...]] = frozenset({("xcode-select", "-p")})
@@ -108,7 +108,7 @@ TOOLS_HEADER = (
         "(sudo·GUI 가 필요해 dev-toolchain install 몫)"
     ),
     (
-        "# 정렬: prereq 행 먼저(xcode-clt homebrew git python3 uv java claude secretive 순, "
+        "# 정렬: prereq 행 먼저(xcode-clt homebrew git python3 uv java claude enclave-ssh-queue 순, "
         "그 밖은 이름순), 이어서 명령 이름순"
     ),
     "# 갱신: dev-toolchain workspace tools capture (명령 행만 bin/* 실체로 다시 쓰고 prereq 행은 그대로 둔다)",

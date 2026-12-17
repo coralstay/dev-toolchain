@@ -460,6 +460,7 @@ def _tools_extra(t):
 OWNERS = {
     ".github-profile": "antigravity",
     "bin": "antigravity",
+    "cli-showcase": "antigravity",
     "coralstay-software-factory": "antigravity",
     "coralstay-software-factory/components/agent-orchestrator": "antigravity",
     "coralstay-software-factory/components/claude-code-agile-hooks": "antigravity",
@@ -483,6 +484,7 @@ OWNERS = {
     "freeride/handcrafted-python": "antigravity",
     "freeride/networking": "antigravity",
     "freeride/software-architecture": "antigravity",
+    "homebrew-tap": "antigravity",
     "media-orchestrator": "antigravity",
     "session-checkpoints": "null",
     "settlebook": "antigravity",
@@ -806,7 +808,7 @@ class TestWorkspace(unittest.TestCase):
             elif len(row) == 4 and row[1] == "repo":
                 self.assertTrue(row[3].startswith("build: "), row)
         prereqs = {r[0] for r in rows if r[1] == "prereq"}
-        self.assertTrue({"xcode-clt", "homebrew", "claude", "secretive"} <= prereqs)
+        self.assertTrue({"xcode-clt", "homebrew", "claude", "enclave-ssh-queue"} <= prereqs)
         kinds = [r[1] == "prereq" for r in rows]
         self.assertEqual(kinds, sorted(kinds, reverse=True))
         names = [r[0] for r in rows if r[1] != "prereq"]

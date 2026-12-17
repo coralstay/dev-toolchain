@@ -9,7 +9,7 @@
 #   prereq   선행 도구. 명령 = 도구 id, 패키지 = 설치 방법(manual | xcode-clt | dev-toolchain | cask:<이름>),
 #            비고 = 확인 방법('check: which <명령>' | 'check: run <명령...>' | 'check: cask <이름>')
 #            xcode-clt·homebrew 가 없으면 tools install 은 안내만 하고 멈춘다(sudo·GUI 가 필요해 dev-toolchain install 몫)
-# 정렬: prereq 행 먼저(xcode-clt homebrew git python3 uv java claude secretive 순, 그 밖은 이름순), 이어서 명령 이름순
+# 정렬: prereq 행 먼저(xcode-clt homebrew git python3 uv java claude enclave-ssh-queue 순, 그 밖은 이름순), 이어서 명령 이름순
 # 갱신: dev-toolchain workspace tools capture (명령 행만 bin/* 실체로 다시 쓰고 prereq 행은 그대로 둔다)
 # 새 Mac 에서 처음부터:
 #   1. xcode-select --install                          (Xcode Command Line Tools: git·python3)
@@ -25,7 +25,7 @@ python3	prereq	xcode-clt	check: which python3
 uv	prereq	dev-toolchain	check: which uv
 java	prereq	dev-toolchain	check: which java
 claude	prereq	cask:claude-code	check: which claude
-secretive	prereq	cask:secretive	check: cask secretive
+enclave-ssh-queue	prereq	cask:enclave-ssh-queue	check: cask enclave-ssh-queue
 actionlint	brew	actionlint
 agent-orchestrator	repo	coralstay-software-factory/components/agent-orchestrator	build: ./gradlew installDist
 agile-hooks-install	repo	coralstay-software-factory/components/claude-code-agile-hooks

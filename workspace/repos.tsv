@@ -32,6 +32,7 @@ freeride/handcrafted-java	git@github.com:coralstay/handcrafted-java.git	antigrav
 freeride/handcrafted-python	git@github.com:coralstay/handcrafted-python.git	antigravity
 freeride/networking	git@github.com:coralstay/networking.git	antigravity
 freeride/software-architecture	git@github.com:coralstay/software-architecture.git	antigravity
+homebrew-tap	git@github.com:coralstay/homebrew-tap.git	antigravity
 media-orchestrator	git@github.com:coralstay/media-orchestrator.git	antigravity
 session-checkpoints	git@github.com:coralstay/session-checkpoints.git	null
 settlebook	git@github.com:coralstay/settlebook.git	antigravity
