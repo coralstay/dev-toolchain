@@ -39,6 +39,7 @@ checkov	brew	checkov
 ck	repo	session-checkpoints
 cli-audit	repo	dev-tools/engineering-baselines
 cli-catalog	repo	dev-tools/engineering-baselines
+cli-matrix	repo	dev-tools/engineering-baselines
 conftest	brew	conftest
 dev-toolchain	repo	dev-tools/dev-toolchain
 dev-toolchain-uninstall	repo	dev-tools/dev-toolchain
