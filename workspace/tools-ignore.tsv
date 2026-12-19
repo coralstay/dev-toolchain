@@ -14,7 +14,7 @@ oss	fzf-preview.sh	fzf 내부 미리보기 헬퍼 스크립트 (직접 호출 �
 pyproject	dev-tools/ebpf-wire-to-code-tracer:kray	~/githubs/bin/krayctl 로 이미 전역 진입점이 등록된 동일 패키지의 로컬 엔트리포인트
 pyproject	freeride/doctree:doctree	freeride 도서·실습 도메인 전용 컨트롤러 (전역 횡단 도구 아님)
 pyproject	freeride/handcrafted-python:hc	handcrafted-python 저장소 전용 파이프라인 CLI (전역 횡단 도구 아님)
-pyproject	pdf-flow-server:doc-repro	pdf-flow-server(구 media-orchestrator) 문서 장애 재현 번들 전용 CLI (전역 횡단 도구 아님)
+pyproject	toy-project/pdf-flow-server:doc-repro	pdf-flow-server(구 media-orchestrator) 문서 장애 재현 번들 전용 CLI (전역 횡단 도구 아님)
 repo	dev-tools/ebpf-wire-to-code-tracer/bin/kray	~/githubs/bin/krayctl 로 이미 전역 진입점이 등록된 저장소 내부 별칭 래퍼
 repo	dev-tools/ebpf-wire-to-code-tracer/install.sh	원격 릴리스 최초 부트스트랩 설치 스크립트 (직접 호출 CLI 아님)
 repo	dev-tools/engineering-baselines/arch-fitness.py	저장소 로컬 정적 아키텍처 적합도 게이트 진입점 (README 경계 명시 · 전역 bin 미노출)
