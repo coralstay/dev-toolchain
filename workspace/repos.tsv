@@ -35,8 +35,10 @@ freeride/handcrafted-python	git@github.com:coralstay/handcrafted-python.git	anti
 freeride/networking	git@github.com:coralstay/networking.git	antigravity
 freeride/software-architecture	git@github.com:coralstay/software-architecture.git	antigravity
 homebrew-tap	git@github.com:coralstay/homebrew-tap.git	antigravity
+infra-cost-radar	git@github.com:coralstay/infra-cost-radar.git	antigravity
 media-orchestrator	git@github.com:coralstay/media-orchestrator.git	antigravity
 must-read-papers	git@github.com:coralstay/must-read-papers.git	antigravity
+pg-orm-boundary-lab	git@github.com:coralstay/pg-orm-boundary-lab.git	antigravity
 session-checkpoints	git@github.com:coralstay/session-checkpoints.git	antigravity
 settlebook	git@github.com:coralstay/settlebook.git	antigravity
 toy-project/react-next-spring-postgresql-terraform-aws	git@github.com:coralstay/react-next-spring-postgresql-terraform-aws.git	claude-other
