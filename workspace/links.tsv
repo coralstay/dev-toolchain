@@ -28,6 +28,7 @@ githubs	bin/conftest	../opensource/in-use/conftest/current/bin/conftest
 githubs	bin/dev-toolchain	../dev-tools/dev-toolchain/install.sh
 githubs	bin/dev-toolchain-uninstall	../dev-tools/dev-toolchain/uninstall.sh
 githubs	bin/docker-compose	../opensource/in-use/docker-compose/current/bin/docker-compose
+githubs	bin/docsync	../docsync/docsync.py
 githubs	bin/eng-standards	../dev-tools/engineering-standards/eng-standards.py
 githubs	bin/fzf	../opensource/in-use/fzf/current/bin/fzf
 githubs	bin/fzf-tmux	../opensource/in-use/fzf/current/bin/fzf-tmux
@@ -87,6 +88,7 @@ home	.local/bin/conftest	~/githubs/bin/conftest
 home	.local/bin/dev-toolchain	~/githubs/bin/dev-toolchain
 home	.local/bin/dev-toolchain-uninstall	~/githubs/bin/dev-toolchain-uninstall
 home	.local/bin/docker-compose	~/githubs/bin/docker-compose
+home	.local/bin/docsync	~/githubs/bin/docsync
 home	.local/bin/eng-standards	~/githubs/bin/eng-standards
 home	.local/bin/fzf	~/githubs/bin/fzf
 home	.local/bin/fzf-tmux	~/githubs/bin/fzf-tmux

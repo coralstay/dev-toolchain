@@ -474,6 +474,7 @@ OWNERS = {
     "dev-tools/omnivim": "antigravity",
     "dev-tools/requirements-engineering": "antigravity",
     "dev-tools/source-header": "antigravity",
+    "docsync": "antigravity",
     "enclave-ssh-queue": "antigravity",
     "freeride": "antigravity",
     "freeride/cloud-devops": "antigravity",
