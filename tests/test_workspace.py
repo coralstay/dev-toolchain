@@ -471,6 +471,7 @@ OWNERS = {
     "dev-tools/ebpf-wire-to-code-tracer": "antigravity",
     "dev-tools/engineering-baselines": "antigravity",
     "dev-tools/engineering-standards": "antigravity",
+    "dev-tools/github-governance": "antigravity",
     "dev-tools/omnivim": "antigravity",
     "dev-tools/requirements-engineering": "antigravity",
     "dev-tools/source-header": "antigravity",
