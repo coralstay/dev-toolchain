@@ -6,7 +6,7 @@
 # status: draft
 # task: TASK-176
 # created_date: '2026-11-17'
-# updated_date: '2026-12-17'
+# updated_date: '2026-12-19'
 # ---
 # [왜] workspace 명령은 링크를 만들고 목록 파일을 다시 쓰는 등 머신 상태를 바꿔, 규칙이 바뀔 때 실제 홈을 망가뜨리지 않는지 기계로 지켜야 한다(TASK-176 · 179).
 #   pytest 가 없는 시스템 Python 3.9~3.14 환경에서도 stdlib unittest 만으로 66개 케이스가 누락 없이 실행되어야 한다(dev-toolchain decision-26).
@@ -487,6 +487,7 @@ OWNERS = {
     "freeride/software-architecture": "antigravity",
     "homebrew-tap": "antigravity",
     "media-orchestrator": "antigravity",
+    "must-read-papers": "antigravity",
     "session-checkpoints": "antigravity",
     "settlebook": "antigravity",
     "toy-project/react-next-spring-postgresql-terraform-aws": "claude-other",
