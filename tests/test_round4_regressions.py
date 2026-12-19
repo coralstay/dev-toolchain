@@ -533,12 +533,12 @@ class TestCoreKernelMutationCoverage(unittest.TestCase):
             (workspace_root / nfc_name).mkdir()
             alias = workspace_root / "alias_child"
             os.symlink(str(workspace_root / "parent" / "child"), alias)
-            owners_map = {"parent": "claude", "parent/child": "antigravity", nfc_name: "claude-other"}
+            owners_map = {"parent": "claude", "parent/child": "antigravity", nfc_name: "null"}
             self.assertEqual(ownership.resolve_owner(str(workspace_root), owners_map, "parent/child/sub"), "antigravity")
             self.assertEqual(ownership.resolve_owner(str(workspace_root), owners_map, "parent/other"), "claude")
             self.assertEqual(ownership.resolve_owner(str(workspace_root), owners_map, "parent2"), "unknown")
             self.assertEqual(ownership.resolve_owner(str(workspace_root), owners_map, "alias_child"), "antigravity")
-            self.assertEqual(ownership.resolve_owner(str(workspace_root), owners_map, nfd_name), "claude-other")
+            self.assertEqual(ownership.resolve_owner(str(workspace_root), owners_map, nfd_name), "null")
             child_dir = str(workspace_root / "parent" / "child")
             self.assertEqual(ownership.resolve_owner(str(workspace_root), owners_map, ".", cwd=child_dir), "antigravity")
             self.assertEqual(ownership.resolve_owner(str(workspace_root), owners_map, "..", cwd=child_dir), "claude")

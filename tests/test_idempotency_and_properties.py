@@ -56,7 +56,7 @@ from runtime.tool_versions import parse_tool_versions_text, set_runtime_version
 import workspace
 
 _RUNTIME_NAMES = ("python", "nodejs", "pnpm", "java", "gradle", "uv", "rust", "golang")
-_OWNERS = ("claude", "antigravity", "claude-other")
+_OWNERS = ("claude", "antigravity", "null")
 _STDLIB_TRIALS = 120
 
 

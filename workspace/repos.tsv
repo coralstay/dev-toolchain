@@ -1,7 +1,7 @@
 # workspace/repos.tsv - ~/githubs 아래 저장소 배치 목록 (SSOT, TASK-176)
 # 형식: <경로><TAB><원격 URL><TAB><담당>
 #   경로: githubs 루트 기준 상대 경로. 경로순 정렬
-#   담당(TASK-179): claude(이 저장소들을 맡은 Claude 세션) · antigravity · claude-other(다른 Claude 세션) · null(소유자 없음/공용)
+#   담당(TASK-179): claude(Claude 세션) · antigravity · null(소유자 없음/공용)
 #   목록에 없는 경로의 담당 = 그 경로를 품은 가장 가까운 목록 저장소의 담당. 없으면 unknown(유저에게 묻는다)
 #   조회: dev-toolchain workspace owner <경로>
 # 범위: 깊이 1~3, coralstay 소유 원격만. opensource/ 는 .tool-versions(@oss)가 관리해 뺀다
@@ -41,6 +41,6 @@ must-read-papers	git@github.com:coralstay/must-read-papers.git	antigravity
 pg-orm-boundary-lab	git@github.com:coralstay/pg-orm-boundary-lab.git	antigravity
 session-checkpoints	git@github.com:coralstay/session-checkpoints.git	antigravity
 settlebook	git@github.com:coralstay/settlebook.git	antigravity
-toy-project/react-next-spring-postgresql-terraform-aws	git@github.com:coralstay/react-next-spring-postgresql-terraform-aws.git	claude-other
+toy-project/react-next-spring-postgresql-terraform-aws	git@github.com:coralstay/react-next-spring-postgresql-terraform-aws.git	claude
 troubleshooting	git@github.com:coralstay/troubleshooting.git	antigravity
 upkeep	git@github.com:coralstay/upkeep.git	antigravity

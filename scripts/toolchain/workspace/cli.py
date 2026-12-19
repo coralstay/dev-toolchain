@@ -130,7 +130,7 @@ def build_parser() -> argparse.ArgumentParser:
     owner_parser = subparsers.add_parser(
         "owner",
         parents=[common_parser],
-        help="경로의 담당 에이전트(claude·antigravity·claude-other·null, 모르면 unknown·종료 1)",
+        help="경로의 담당 에이전트(claude·antigravity·null, 모르면 unknown·종료 1)",
     )
     owner_parser.add_argument("path", help="githubs 루트 기준 상대 경로 또는 절대 경로")
     _add_format_options(owner_parser, default_format="text")

@@ -493,7 +493,7 @@ OWNERS = {
     "pg-orm-boundary-lab": "antigravity",
     "session-checkpoints": "antigravity",
     "settlebook": "antigravity",
-    "toy-project/react-next-spring-postgresql-terraform-aws": "claude-other",
+    "toy-project/react-next-spring-postgresql-terraform-aws": "claude",
     "troubleshooting": "antigravity",
     "upkeep": "antigravity",
 }
@@ -1034,12 +1034,13 @@ class TestWorkspace(unittest.TestCase):
         self.assertIn("antigravity", r.stdout)
 
     def test_owner_values_are_validated(self) -> None:
-        """TASK-179#4 an owner outside claude/antigravity/claude-other/null is a manifest error (exit 2)."""
+        """TASK-179#4 an owner outside claude/antigravity/null (including removed claude-other) is a manifest error (exit 2)."""
         world = self._make_world()
-        (world.manifest / "repos.tsv").write_text(f"alpha\t{world.url_alpha}\tsomeone\n")
-        r = world.run("owner", "alpha")
-        self.assertEqual(r.returncode, 2)
-        self.assertIn("담당", r.stdout + r.stderr)
+        for invalid_owner in ("someone", "claude-other"):
+            (world.manifest / "repos.tsv").write_text(f"alpha\t{world.url_alpha}\t{invalid_owner}\n")
+            r = world.run("owner", "alpha")
+            self.assertEqual(r.returncode, 2)
+            self.assertIn("담당", r.stdout + r.stderr)
 
     def test_null_owner_is_accepted_and_preserved_by_capture(self) -> None:
         """Explicit 'null' owner resolves to 'null' (exit 0) and is preserved across capture."""

@@ -261,7 +261,7 @@ class TestWorkspaceRuntimeWorkflow(unittest.TestCase):
             "freeride\tgit@example:fr.git\tantigravity\n"
             "freeride/child-py\tgit@example:child.git\tantigravity\n"
             "claude-tool\tgit@example:ct.git\tclaude\n"
-            "claude-busy\tgit@example:cb.git\tclaude-other\n",
+            "claude-busy\tgit@example:cb.git\tclaude\n",
             encoding="utf-8",
         )
         self.env_obj = RuntimeEnv(

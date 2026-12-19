@@ -49,8 +49,8 @@ REPOS_HEADER = (
     "# 형식: <경로><TAB><원격 URL><TAB><담당>",
     "#   경로: githubs 루트 기준 상대 경로. 경로순 정렬",
     (
-        "#   담당(TASK-179): claude(이 저장소들을 맡은 Claude 세션) · "
-        "antigravity · claude-other(다른 Claude 세션) · null(소유자 없음/공용)"
+        "#   담당(TASK-179): claude(Claude 세션) · "
+        "antigravity · null(소유자 없음/공용)"
     ),
     "#   목록에 없는 경로의 담당 = 그 경로를 품은 가장 가까운 목록 저장소의 담당. 없으면 unknown(유저에게 묻는다)",
     "#   조회: dev-toolchain workspace owner <경로>",

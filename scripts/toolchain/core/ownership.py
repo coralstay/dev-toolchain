@@ -18,7 +18,7 @@
 #   단일 realpath·대소문자 비구분 FS casefold·NFC 정규화 기반 최장 접두사 일치 판정 → 출력: 담당 또는 'unknown'
 # [확인] tests/test_workspace.py(TASK-179), tests/test_advanced_quality.py,
 #   tests/test_round5_regressions.py 로 검증한다.
-# [한계] 담당 허용 값은 OWNERS 4종(claude · antigravity · claude-other · null)으로 고정되며,
+# [한계] 담당 허용 값은 OWNERS 3종(claude · antigravity · null)으로 고정되며,
 #   미등록 경로·깨진 심링크·저장소 밖 탈출 심링크는 fail-closed 로 unknown 을 반환한다.
 """Single source of truth for workspace/repos.tsv parsing and decision-25 ownership resolution."""
 
@@ -36,7 +36,7 @@ from .paths import (
 )
 from .tsv import read_tsv_rows
 
-OWNERS: tuple[str, ...] = ("claude", "antigravity", "claude-other", "null")
+OWNERS: tuple[str, ...] = ("claude", "antigravity", "null")
 NULL_OWNER = "null"
 _REPO_ROW_REQUIRED_COLUMNS = 2
 _REPO_ROW_WITH_OWNER_COLUMNS = 3
