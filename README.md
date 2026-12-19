@@ -2,7 +2,7 @@
 
 - **소개**: macOS 환경에서 단일 `.tool-versions` 규격으로 언어 런타임(`asdf`), 오픈소스 도구(`@oss`), `~/githubs` 저장소 배치·심볼릭 링크·도구 설치·런타임 드리프트를 통합 관리하는 명령줄 도구입니다.
 - **실측 · 특징**: 글로벌 `.tool-versions` 단일 정본(언어·동반 도구 8종, 오픈소스 46종)과 `workspace/*.tsv`(저장소 39개, 심볼릭 링크 122개, 도구 65개)를 관리하며, POSIX sh 원격 진입점과 표준 라이브러리 전용 Python 3.9+ 제어 엔진으로 동작합니다. macOS 전용 개인 도구체인으로 Linux·Windows는 미지원입니다.
-- **설치 · CLI**: 원격 `curl | sh` 부트스트랩 또는 `~/githubs/bin/dev-toolchain` (`status` · `current` · `project` · `sync` · `workspace` · `runtime`) 및 `dev-toolchain-uninstall` · 전체 명령 계약은 [상세 가이드](docs/GUIDE.md) 참고
+- **설치 · CLI**: 원격 `curl | sh` 부트스트랩 또는 `~/githubs/bin/dev-toolchain` (`status` · `current` · `project` · `sync` · `workspace` · `runtime` · `pr`) 및 `dev-toolchain-uninstall` · 전체 명령 계약은 [상세 가이드](docs/GUIDE.md) 참고
 - **설계 · 운영 문서**: [아키텍처](docs/architecture.md) · [명령줄 계약 · 가이드](docs/GUIDE.md) · [보안 · 신뢰 경계](docs/download-points-inventory.md) · [지속적 통합 검증 워크플로](.github/workflows/e2e-verify.yml) · [전체 문서](docs/)
 - **실측 · 근거**: [실측 리포트](docs/docsync/VERIFICATION.md) · [다운로드 무결성 조사](docs/download-integrity-techniques.md) · [백로그 · 의사결정](backlog/readme.md)
 
@@ -76,6 +76,7 @@ dev-toolchain runtime check --runtime python --verify-exec
 | `dev-toolchain workspace status \| link \| bootstrap \| capture \| owner` | `~/githubs` 저장소 배치·심볼릭 링크·담당자 단일 정본 검증 및 복원 |
 | `dev-toolchain workspace tools status \| install \| capture \| audit` | `~/githubs/bin` 명령 설치 및 전 저장소 명령줄 후보 역방향 감사 |
 | `dev-toolchain runtime matrix \| inspect \| check \| patch` | 전 저장소 `asdf` 런타임 매트릭스 조회, 실행 검증 및 담당자 경계 준수 패치 |
+| `dev-toolchain pr list \| merge [--dry-run \| --apply]` | `repos.tsv` 담당 저장소 전체의 원격 Pull Request 조회 및 스쿼시·`--auto` 일괄 병합 |
 | `dev-toolchain-uninstall [--dry-run] [--yes]` | 설치 시점 스냅샷 기준으로 본 도구가 설치한 런타임·플러그인·설정 안전 제거 |
 
 대화형 설치 화면, `.tool-versions`·`workspace/*.tsv` 전체 명세, 새 Mac 6단계 구축 및 기여·검증 절차는 [docs/GUIDE.md](docs/GUIDE.md)에 수록되어 있습니다.

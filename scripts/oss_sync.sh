@@ -6,7 +6,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-12-12'
+# updated_date: '2026-12-19'
 # ---
 # [왜] 기존 oss_sync.sh 는 (1) cmd_sync INT/TERM trap 이 exit 없이 락을 지워 무잠금 계속 실행됐고,
 #   (2) git clone/ln -sfn 옵션 주입(CWE-88)과 느슨한 validate_oss_identifier 가 있었으며,
@@ -1165,6 +1165,7 @@ Commands:
   sync          글로벌/로컬 .tool-versions의 @oss 목록 기준 upstream · bundles · current 일괄 동기화
   workspace     ~/githubs 저장소 배치 · 심볼릭 링크 · 담당(owner) · 도구(tools) 상태 점검·복원·감사
   runtime       전 저장소 asdf 런타임 매트릭스 조회(matrix) · 드리프트 검사(check) · 패치(patch)
+  pr            repos.tsv 담당 저장소 전체의 원격 Pull Request 조회(list) · 안전 일괄 병합/자동 병합 예약(merge)
 
 Options:
   -h, --help          이 도움말을 출력하고 종료

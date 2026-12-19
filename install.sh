@@ -6,7 +6,7 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-11-06'
-# updated_date: '2026-12-12'
+# updated_date: '2026-12-19'
 # ---
 # [왜] 새 Mac 에서 언어 런타임을 깔 때 저장소를 먼저 받아 두지 않아도 한 줄로 시작할 진입점이 필요했다.
 #   python3 가 아직 없을 수 있어 순수 POSIX sh 로 남기며(decision-19·24·26), 심링크 순환 무한루프(EC-04),
@@ -91,6 +91,10 @@ if [ -n "$SELF_DIR" ] && [ -d "$SELF_DIR/scripts/install" ]; then
     runtime|--runtime)
       shift
       exec python3 "$SELF_DIR/scripts/runtime" "$@"
+      ;;
+    pr|--pr)
+      shift
+      exec python3 "$SELF_DIR/scripts/pr.py" "$@"
       ;;
   esac
   exec sh "$SELF_DIR/scripts/install/main.sh" "$@"  # ---- 3
