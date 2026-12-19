@@ -1,1 +1,21 @@
-{"include": ["**"], "exclude": ["**/README.md", "**/CHANGELOG.md", "CLAUDE.md", ".claude/**", "backlog/**", ".opensource/**", "contents/**", "content_data/**", "docs/shell-style-guide.md"]}
+{
+  "include": [
+    "**"
+  ],
+  "exclude": [
+    "**/README.md",
+    "**/CHANGELOG.md",
+    "CLAUDE.md",
+    ".claude/**",
+    "backlog/**",
+    ".opensource/**",
+    "contents/**",
+    "content_data/**",
+    "docs/shell-style-guide.md",
+    "docs/docsync/facts.v1.json",
+    "docs/docsync/evidence.v1.json",
+    "docs/.legacy/**",
+    "**/.legacy/**",
+    "**/*.legacy"
+  ]
+}
