@@ -5,13 +5,13 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
-# updated_date: '2026-12-12'
+# updated_date: '2026-12-19'
 # ---
 # [왜] Round 4 독립 변이 테스트(mut-audit.py)에서 적발된 약한 단언, 항진 테스트, 미검증 분기·경계
 #   조건을 실제 공개 API 단위·통합 회귀 테스트로 봉인해 모든 핵심 모듈이 85% 이상의 변이 살상률을
 #   유지하도록 보장한다.
 #   참고 도서·표준:
-#   - Papadakis et al. Mutation Testing Survey (arXiv:1808.05969, https://arxiv.org/abs/1808.05969)
+#   - Papadakis et al. (2019), Mutation Testing Advances (DOI: 10.1016/bs.adcom.2018.03.015)
 #   - 유닛 테스팅 단위 테스트 (Vladimir Khorikov, Ch.4 회귀 방지·관찰 가능 동작)
 #   - 테스트 주도 개발 (Kent Beck, Red-Green-Refactor)
 #   - 레거시코드활용전략 (Michael Feathers, Ch.13 Characterization Tests)

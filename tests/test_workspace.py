@@ -10,7 +10,7 @@
 # ---
 # [왜] workspace 명령은 링크를 만들고 목록 파일을 다시 쓰는 등 머신 상태를 바꿔, 규칙이 바뀔 때 실제 홈을 망가뜨리지 않는지 기계로 지켜야 한다(TASK-176 · 179).
 #   pytest 가 없는 시스템 Python 3.9~3.14 환경에서도 stdlib unittest 만으로 66개 케이스가 누락 없이 실행되어야 한다(dev-toolchain decision-26).
-#   참고 도서·표준: Papadakis et al. Mutation Testing Survey (arXiv:1808.05969), ISTQB CTFL v4.0.1 §4.3,
+#   참고 도서·표준: ISTQB CTFL v4.0.1 §4.3,
 #   레거시코드활용전략 (Michael Feathers), 유닛 테스팅 단위 테스트 (Vladimir Khorikov).
 # [동작] 준비: tempfile.TemporaryDirectory 기반 가짜 HOME 에 목록 파일(repos · links · tools)과 저장소 · 링크를 만듦 → 실행: workspace.py 명령을 CLI 로 → 단언:
 #   표 출력 · 종료 코드 · 만들어진 링크 · 다시 쓴 목록 · 담당 조회

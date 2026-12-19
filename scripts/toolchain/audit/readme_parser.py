@@ -5,12 +5,11 @@
 # license: AGPL-3.0-only
 # status: draft
 # created_date: '2026-12-12'
-# updated_date: '2026-12-12'
+# updated_date: '2026-12-19'
 # ---
 # [왜] 기존 readme_parser.py 는 심링크로 `*.bak` 을 가리키는 `bin/README.md` 를 그대로 열람해 격리 규칙을
 #   우회했고(CWE-59), 공백 전용 셀·정수 센티널 결함이 있었다. 닐 포드(The Hard Parts Ch.7 Shared Kernel),
-#   톰 롱(굳코드 배드코드 Ch.4), OWASP ASVS v5.0, CWE-59, quarantined-context-guard,
-#   Papadakis et al. Mutation Testing Advances(DOI: 10.1016/bs.adcom.2018.03.015)에 따라
+#   톰 롱(굳코드 배드코드 Ch.4), OWASP ASVS v5.0, CWE-59, quarantined-context-guard에 따라
 #   공통 TSV 코덱·ManifestError·심링크/격리 차단·명시적 Enum 섹션 상태로 정비한다.
 # [동작] 입력: bin/README.md 또는 tools-ignore.tsv 경로 → 처리: core.tsv.read_tsv_records 위임으로 3열·비공백 검증,
 #   구분값·중복 키 검증 및 README 2·3절 백틱 명령 추출 → 출력: 문서화 명령 집합 또는 {(구분, 대상): 사유} 딕셔너리
