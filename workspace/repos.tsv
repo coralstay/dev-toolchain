@@ -40,6 +40,7 @@ infra-cost-radar	git@github.com:coralstay/infra-cost-radar.git	antigravity
 must-read-papers	git@github.com:coralstay/must-read-papers.git	antigravity
 pg-orm-boundary-lab	git@github.com:coralstay/pg-orm-boundary-lab.git	antigravity
 session-checkpoints	git@github.com:coralstay/session-checkpoints.git	antigravity
+toy-project/erp-toy	git@github.com:coralstay/erp-toy.git	antigravity
 toy-project/pdf-flow-markdown	git@github.com:coralstay/pdf-flow-markdown.git	antigravity
 toy-project/pdf-flow-server	git@github.com:coralstay/pdf-flow-server.git	antigravity
 toy-project/react-next-spring-postgresql-terraform-aws	git@github.com:coralstay/react-next-spring-postgresql-terraform-aws.git	claude

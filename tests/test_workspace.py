@@ -492,6 +492,7 @@ OWNERS = {
     "must-read-papers": "antigravity",
     "pg-orm-boundary-lab": "antigravity",
     "session-checkpoints": "antigravity",
+    "toy-project/erp-toy": "antigravity",
     "toy-project/pdf-flow-markdown": "antigravity",
     "toy-project/pdf-flow-server": "antigravity",
     "toy-project/react-next-spring-postgresql-terraform-aws": "claude",
