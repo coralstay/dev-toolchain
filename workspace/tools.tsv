@@ -45,6 +45,7 @@ dev-toolchain	repo	dev-tools/dev-toolchain
 dev-toolchain-uninstall	repo	dev-tools/dev-toolchain
 docker-compose	brew	docker-compose
 docsync	repo	docsync
+domain-refactor	repo	dev-tools/domain-refactor
 eng-standards	repo	dev-tools/engineering-standards
 fzf	oss	fzf
 fzf-tmux	oss	fzf
