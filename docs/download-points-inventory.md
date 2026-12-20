@@ -33,6 +33,7 @@ Explore agent 조사를 2026-09-03 재검증하여 확정.
 | 7 | `scripts/install/05_install_runtimes.sh:39` | `asdf install "$plugin" "$version"` (실제 언어 런타임 소스/바이너리) | 위임 — 각 asdf 플러그인 내부 로직(플러그인마다 다르며 이 저장소가 관여 불가) | 통제 밖(문서화만) | TASK-117.4 |
 | 8 | `scripts/install/06_set_globals.sh:70-73` | `asdf reshim` | 해당 없음 — 원격 다운로드가 아니라 이미 로컬에 설치된 바이너리에 대한 shim 재생성(asdf 내부 로직에 위임) | 통제 밖(문서화만, 다운로드 지점 아님) | — |
 | 9 | `scripts/install/07_validate.sh:46-57` | 해당 없음 — 다운로드가 아니라 이미 설치된 바이너리의 PATH 해석 결과를 점검(다른 shim에 가려지는지) | 이 저장소가 직접 통제하는 유일한 "shim 보안" 검증 지점. 검토 결과 WARN 유지(FAIL 격상 안 함, decision-3) — 메시지만 "이 설치기의 검증 범위 밖"임을 명시하도록 보강 | 정책 재평가 완료 (WARN 유지) | TASK-117.5 |
+| 10 | `scripts/toolchain/formal/installer.py` | 선택 정형 검증 프로파일(`dev-toolchain formal install --apply`)의 `tla2tools.jar` (`v1.8.0`) | HTTPS 전용 + `workspace/formal-tools.tsv` 고정 SHA-256 일치 검증 후 원자적 배치(불일치 시 배치 중단) | 하드닝 완료 (SHA-256 핀) | formal-profile |
 
 ## 관찰: 이 저장소가 "직접" 검증할 수 있는 지점은 제한적
 

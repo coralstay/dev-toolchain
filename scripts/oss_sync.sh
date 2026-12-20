@@ -1166,6 +1166,7 @@ Commands:
   workspace     ~/githubs 저장소 배치 · 심볼릭 링크 · 담당(owner) · 도구(tools) 상태 점검·복원·감사
   runtime       전 저장소 asdf 런타임 매트릭스 조회(matrix) · 드리프트 검사(check) · 패치(patch)
   pr            repos.tsv 담당 저장소 전체의 원격 Pull Request 조회(list) · 안전 일괄 병합/자동 병합 예약(merge)
+  formal        선택 정형·속성 검증 도구 목록(workspace/formal-tools.tsv) 상태 점검(status) · 선택 설치(install)
 
 Options:
   -h, --help          이 도움말을 출력하고 종료

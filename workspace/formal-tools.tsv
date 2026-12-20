@@ -1,0 +1,22 @@
+# workspace/formal-tools.tsv - 도메인 리팩토링 선택 정형·속성 검증 도구 목록 (SSOT)
+# 형식: <id><TAB><category><TAB><provider><TAB><package><TAB><binary><TAB><note>
+#   brew     Homebrew formula (HOMEBREW_NO_INSTALL_UPGRADE 적용)
+#   elan     elan toolchain install (Lean 4)
+#   jar      HTTPS JAR 다운로드 + SHA-256 검증 + ~/.local/bin Python 3 래퍼 배치 (note: sha256:<64hex>)
+#   uv-tool  uv tool install (독립 파이썬 실행 도구)
+#   pip-pkg  현재 python3 인터프리터 패키지 점검/설치 (note: check-import:<모듈명>)
+# 사용:
+#   dev-toolchain formal status [--json]
+#   dev-toolchain formal install [--dry-run | --apply] [--category <카테고리>] [--json]
+z3	smt	brew	z3	z3	Satisfiability Modulo Theories solver
+alloy	relational	brew	alloy-analyzer	alloy	Alloy 6 relational model finder
+quint	state_machine	brew	quint	quint	Quint TLA+ specification language
+semgrep	static	brew	semgrep	semgrep	Semantic structural pattern scanner
+elan	theorem_prover	brew	elan-init	elan	Lean 4 toolchain manager
+lean4	theorem_prover	elan	leanprover/lean4:stable	lean	Lean 4 prover and executable oracle
+tlc	state_machine	jar	https://github.com/tlaplus/tlaplus/releases/download/v1.8.0/tla2tools.jar	tlc	sha256:b6cd3c359d6b9f5ee8af6699fb8e0e87606cbbff644954fbe79fd8f4b68da6f7
+crosshair	symbolic	uv-tool	crosshair-tool	crosshair	Python symbolic execution verifier
+mutmut	mutation	uv-tool	mutmut	mutmut	Python mutation testing tool
+import-linter	architecture	uv-tool	import-linter	lint-imports	Python import boundary checker
+hypothesis	property	pip-pkg	hypothesis	python3	check-import:hypothesis
+z3-solver	smt	pip-pkg	z3-solver	python3	check-import:z3
