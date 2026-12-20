@@ -60,6 +60,7 @@ krayctl	repo	dev-tools/ebpf-wire-to-code-tracer
 kubeconform	brew	kubeconform
 nvim	brew	neovim
 podman	brew	podman
+refactor-selector	repo	dev-tools/refactor-selector
 req-lint	repo	dev-tools/requirements-engineering
 rg	brew	ripgrep
 ruff	brew	ruff
