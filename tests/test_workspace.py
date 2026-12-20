@@ -473,6 +473,7 @@ OWNERS = {
     "dev-tools/engineering-standards": "antigravity",
     "dev-tools/github-governance": "antigravity",
     "dev-tools/omnivim": "antigravity",
+    "dev-tools/refactor-selector": "antigravity",
     "dev-tools/requirements-engineering": "antigravity",
     "dev-tools/source-header": "antigravity",
     "docsync": "antigravity",
