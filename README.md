@@ -77,6 +77,7 @@ dev-toolchain runtime check --runtime python --verify-exec
 | `dev-toolchain workspace tools status \| install \| capture \| audit` | `~/githubs/bin` 명령 설치 및 전 저장소 명령줄 후보 역방향 감사 |
 | `dev-toolchain runtime matrix \| inspect \| check \| patch` | 전 저장소 `asdf` 런타임 매트릭스 조회, 실행 검증 및 담당자 경계 준수 패치 |
 | `dev-toolchain pr list \| merge [--dry-run \| --apply]` | `repos.tsv` 담당 저장소 전체의 원격 Pull Request 조회 및 스쿼시·`--auto` 일괄 병합 |
+| `dev-toolchain formal status \| install [--dry-run \| --apply]` | 도메인 리팩토링용 선택 정형·속성 검증 도구(`workspace/formal-tools.tsv`) 설치 현황 조회 및 누락 도구 선택 설치 |
 | `dev-toolchain-uninstall [--dry-run] [--yes]` | 설치 시점 스냅샷 기준으로 본 도구가 설치한 런타임·플러그인·설정 안전 제거 |
 
 대화형 설치 화면, `.tool-versions`·`workspace/*.tsv` 전체 명세, 새 Mac 6단계 구축 및 기여·검증 절차는 [docs/GUIDE.md](docs/GUIDE.md)에 수록되어 있습니다.

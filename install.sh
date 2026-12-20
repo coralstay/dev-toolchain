@@ -96,6 +96,10 @@ if [ -n "$SELF_DIR" ] && [ -d "$SELF_DIR/scripts/install" ]; then
       shift
       exec python3 "$SELF_DIR/scripts/pr.py" "$@"
       ;;
+    formal|--formal)
+      shift
+      exec python3 "$SELF_DIR/scripts/formal.py" "$@"
+      ;;
   esac
   exec sh "$SELF_DIR/scripts/install/main.sh" "$@"  # ---- 3
 fi
