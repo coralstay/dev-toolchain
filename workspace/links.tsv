@@ -40,7 +40,7 @@ githubs	bin/infracost	../opensource/in-use/infracost/current/bin/infracost
 githubs	bin/jq	../opensource/in-use/jq/current/bin/jq
 githubs	bin/k3d	../opensource/in-use/k3d/current/bin/k3d
 githubs	bin/k6	../opensource/in-use/k6/current/bin/k6
-githubs	bin/krayctl	../dev-tools/ebpf-wire-to-code-tracer/krayctl
+githubs	bin/krayctl	../dev-tools/ebpf-wire-to-code-tracer/bin/kray
 githubs	bin/kubeconform	../opensource/in-use/kubeconform/current/bin/kubeconform
 githubs	bin/nvim	../opensource/in-use/neovim/current/bin/nvim
 githubs	bin/podman	../opensource/in-use/podman/current/bin/podman
