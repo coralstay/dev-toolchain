@@ -21,6 +21,7 @@ dev-tools/engineering-baselines	git@github.com:coralstay/engineering-baselines.g
 dev-tools/engineering-standards	git@github.com:coralstay/engineering-standards.git	antigravity
 dev-tools/github-governance	git@github.com:coralstay/.github.git	antigravity
 dev-tools/omnivim	git@github.com:coralstay/omnivim.git	antigravity
+dev-tools/refactor-selector	git@github.com:coralstay/refactor-selector.git	antigravity
 dev-tools/requirements-engineering	git@github.com:coralstay/requirements-engineering.git	antigravity
 dev-tools/source-header	git@github.com:coralstay/source-header.git	antigravity
 docsync	git@github.com:coralstay/docsync.git	antigravity
@@ -40,6 +41,7 @@ infra-cost-radar	git@github.com:coralstay/infra-cost-radar.git	antigravity
 must-read-papers	git@github.com:coralstay/must-read-papers.git	antigravity
 pg-orm-boundary-lab	git@github.com:coralstay/pg-orm-boundary-lab.git	antigravity
 session-checkpoints	git@github.com:coralstay/session-checkpoints.git	antigravity
+toy-project/erp-toy	git@github.com:coralstay/erp-toy.git	antigravity
 toy-project/pdf-flow-markdown	git@github.com:coralstay/pdf-flow-markdown.git	antigravity
 toy-project/pdf-flow-server	git@github.com:coralstay/pdf-flow-server.git	antigravity
 toy-project/react-next-spring-postgresql-terraform-aws	git@github.com:coralstay/react-next-spring-postgresql-terraform-aws.git	claude
