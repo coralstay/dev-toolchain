@@ -61,7 +61,6 @@ kubeconform	brew	kubeconform
 mechanical-refactor	repo	dev-tools/mechanical-refactor
 nvim	brew	neovim
 podman	brew	podman
-refactor-selector	repo	dev-tools/refactor-selector
 req-lint	repo	dev-tools/requirements-engineering
 rg	brew	ripgrep
 ruff	brew	ruff

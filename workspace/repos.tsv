@@ -22,7 +22,6 @@ dev-tools/engineering-standards	git@github.com:coralstay/engineering-standards.g
 dev-tools/github-governance	git@github.com:coralstay/.github.git	antigravity
 dev-tools/mechanical-refactor	git@github.com:coralstay/mechanical-refactor.git	antigravity
 dev-tools/omnivim	git@github.com:coralstay/omnivim.git	antigravity
-dev-tools/refactor-selector	git@github.com:coralstay/refactor-selector.git	antigravity
 dev-tools/requirements-engineering	git@github.com:coralstay/requirements-engineering.git	antigravity
 dev-tools/source-header	git@github.com:coralstay/source-header.git	antigravity
 docsync	git@github.com:coralstay/docsync.git	antigravity
