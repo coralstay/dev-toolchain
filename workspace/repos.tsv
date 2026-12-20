@@ -16,13 +16,13 @@ coralstay-software-factory/components/claude-code-agile-hooks	git@github.com:cor
 coralstay-software-factory/components/coding-agent-git-commit-tool	git@github.com:coralstay/coding-agent-git-commit-tool.git	antigravity
 dev-tools/central-docs-collector	git@github.com:coralstay/central-docs-collector.git	antigravity
 dev-tools/dev-toolchain	git@github.com:coralstay/dev-toolchain.git	antigravity
-dev-tools/domain-refactor	git@github.com:coralstay/domain-refactor.git	antigravity
 dev-tools/ebpf-wire-to-code-tracer	git@github.com:coralstay/ebpf-wire-to-code-tracer.git	antigravity
 dev-tools/engineering-baselines	git@github.com:coralstay/engineering-baselines.git	antigravity
 dev-tools/engineering-standards	git@github.com:coralstay/engineering-standards.git	antigravity
 dev-tools/github-governance	git@github.com:coralstay/.github.git	antigravity
-dev-tools/mechanical-refactor	git@github.com:coralstay/mechanical-refactor.git	antigravity
 dev-tools/omnivim	git@github.com:coralstay/omnivim.git	antigravity
+dev-tools/refactoring-domain	git@github.com:coralstay/refactoring-domain.git	antigravity
+dev-tools/refactoring-mechanical	git@github.com:coralstay/refactoring-mechanical.git	antigravity
 dev-tools/requirements-engineering	git@github.com:coralstay/requirements-engineering.git	antigravity
 dev-tools/source-header	git@github.com:coralstay/source-header.git	antigravity
 docsync	git@github.com:coralstay/docsync.git	antigravity

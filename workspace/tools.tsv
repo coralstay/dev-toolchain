@@ -45,7 +45,6 @@ dev-toolchain	repo	dev-tools/dev-toolchain
 dev-toolchain-uninstall	repo	dev-tools/dev-toolchain
 docker-compose	brew	docker-compose
 docsync	repo	docsync
-domain-refactor	repo	dev-tools/domain-refactor
 eng-standards	repo	dev-tools/engineering-standards
 fzf	oss	fzf
 fzf-tmux	oss	fzf
@@ -59,9 +58,10 @@ k3d	brew	k3d
 k6	brew	k6
 krayctl	repo	dev-tools/ebpf-wire-to-code-tracer
 kubeconform	brew	kubeconform
-mechanical-refactor	repo	dev-tools/mechanical-refactor
 nvim	brew	neovim
 podman	brew	podman
+refactoring-domain	repo	dev-tools/refactoring-domain
+refactoring-mechanical	repo	dev-tools/refactoring-mechanical
 req-lint	repo	dev-tools/requirements-engineering
 rg	brew	ripgrep
 ruff	brew	ruff

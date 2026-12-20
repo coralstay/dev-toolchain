@@ -29,7 +29,6 @@ githubs	bin/dev-toolchain	../dev-tools/dev-toolchain/install.sh
 githubs	bin/dev-toolchain-uninstall	../dev-tools/dev-toolchain/uninstall.sh
 githubs	bin/docker-compose	../opensource/in-use/docker-compose/current/bin/docker-compose
 githubs	bin/docsync	../docsync/docsync.py
-githubs	bin/domain-refactor	../dev-tools/domain-refactor/domain-refactor.py
 githubs	bin/eng-standards	../dev-tools/engineering-standards/eng-standards.py
 githubs	bin/fzf	../opensource/in-use/fzf/current/bin/fzf
 githubs	bin/fzf-tmux	../opensource/in-use/fzf/current/bin/fzf-tmux
@@ -43,9 +42,10 @@ githubs	bin/k3d	../opensource/in-use/k3d/current/bin/k3d
 githubs	bin/k6	../opensource/in-use/k6/current/bin/k6
 githubs	bin/krayctl	../dev-tools/ebpf-wire-to-code-tracer/krayctl
 githubs	bin/kubeconform	../opensource/in-use/kubeconform/current/bin/kubeconform
-githubs	bin/mechanical-refactor	../dev-tools/mechanical-refactor/mechanical-refactor.py
 githubs	bin/nvim	../opensource/in-use/neovim/current/bin/nvim
 githubs	bin/podman	../opensource/in-use/podman/current/bin/podman
+githubs	bin/refactoring-domain	../dev-tools/refactoring-domain/refactoring-domain.py
+githubs	bin/refactoring-mechanical	../dev-tools/refactoring-mechanical/refactoring-mechanical.py
 githubs	bin/req-lint	../dev-tools/requirements-engineering/req-lint.py
 githubs	bin/rg	../opensource/in-use/ripgrep/current/bin/rg
 githubs	bin/ruff	../opensource/in-use/ruff/current/bin/ruff
@@ -91,7 +91,6 @@ home	.local/bin/dev-toolchain	~/githubs/bin/dev-toolchain
 home	.local/bin/dev-toolchain-uninstall	~/githubs/bin/dev-toolchain-uninstall
 home	.local/bin/docker-compose	~/githubs/bin/docker-compose
 home	.local/bin/docsync	~/githubs/bin/docsync
-home	.local/bin/domain-refactor	~/githubs/bin/domain-refactor
 home	.local/bin/eng-standards	~/githubs/bin/eng-standards
 home	.local/bin/fzf	~/githubs/bin/fzf
 home	.local/bin/fzf-tmux	~/githubs/bin/fzf-tmux
@@ -105,9 +104,10 @@ home	.local/bin/k3d	~/githubs/bin/k3d
 home	.local/bin/k6	~/githubs/bin/k6
 home	.local/bin/krayctl	~/githubs/bin/krayctl
 home	.local/bin/kubeconform	~/githubs/bin/kubeconform
-home	.local/bin/mechanical-refactor	~/githubs/bin/mechanical-refactor
 home	.local/bin/nvim	~/githubs/bin/nvim
 home	.local/bin/podman	~/githubs/bin/podman
+home	.local/bin/refactoring-domain	~/githubs/bin/refactoring-domain
+home	.local/bin/refactoring-mechanical	~/githubs/bin/refactoring-mechanical
 home	.local/bin/req-lint	~/githubs/bin/req-lint
 home	.local/bin/rg	~/githubs/bin/rg
 home	.local/bin/ruff	~/githubs/bin/ruff
