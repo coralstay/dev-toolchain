@@ -20,6 +20,7 @@ dev-tools/ebpf-wire-to-code-tracer	git@github.com:coralstay/ebpf-wire-to-code-tr
 dev-tools/engineering-baselines	git@github.com:coralstay/engineering-baselines.git	antigravity
 dev-tools/engineering-standards	git@github.com:coralstay/engineering-standards.git	antigravity
 dev-tools/github-governance	git@github.com:coralstay/.github.git	antigravity
+dev-tools/mechanical-refactor	git@github.com:coralstay/mechanical-refactor.git	antigravity
 dev-tools/omnivim	git@github.com:coralstay/omnivim.git	antigravity
 dev-tools/refactor-selector	git@github.com:coralstay/refactor-selector.git	antigravity
 dev-tools/requirements-engineering	git@github.com:coralstay/requirements-engineering.git	antigravity

@@ -42,6 +42,7 @@ githubs	bin/k3d	../opensource/in-use/k3d/current/bin/k3d
 githubs	bin/k6	../opensource/in-use/k6/current/bin/k6
 githubs	bin/krayctl	../dev-tools/ebpf-wire-to-code-tracer/krayctl
 githubs	bin/kubeconform	../opensource/in-use/kubeconform/current/bin/kubeconform
+githubs	bin/mechanical-refactor	../dev-tools/mechanical-refactor/mechanical-refactor.py
 githubs	bin/nvim	../opensource/in-use/neovim/current/bin/nvim
 githubs	bin/podman	../opensource/in-use/podman/current/bin/podman
 githubs	bin/refactor-selector	../dev-tools/refactor-selector/refactor-selector.py
@@ -103,6 +104,7 @@ home	.local/bin/k3d	~/githubs/bin/k3d
 home	.local/bin/k6	~/githubs/bin/k6
 home	.local/bin/krayctl	~/githubs/bin/krayctl
 home	.local/bin/kubeconform	~/githubs/bin/kubeconform
+home	.local/bin/mechanical-refactor	~/githubs/bin/mechanical-refactor
 home	.local/bin/nvim	~/githubs/bin/nvim
 home	.local/bin/podman	~/githubs/bin/podman
 home	.local/bin/refactor-selector	~/githubs/bin/refactor-selector
