@@ -16,6 +16,7 @@ coralstay-software-factory/components/claude-code-agile-hooks	git@github.com:cor
 coralstay-software-factory/components/coding-agent-git-commit-tool	git@github.com:coralstay/coding-agent-git-commit-tool.git	antigravity
 dev-tools/central-docs-collector	git@github.com:coralstay/central-docs-collector.git	antigravity
 dev-tools/dev-toolchain	git@github.com:coralstay/dev-toolchain.git	antigravity
+dev-tools/domain-refactor	git@github.com:coralstay/domain-refactor.git	antigravity
 dev-tools/ebpf-wire-to-code-tracer	git@github.com:coralstay/ebpf-wire-to-code-tracer.git	antigravity
 dev-tools/engineering-baselines	git@github.com:coralstay/engineering-baselines.git	antigravity
 dev-tools/engineering-standards	git@github.com:coralstay/engineering-standards.git	antigravity
