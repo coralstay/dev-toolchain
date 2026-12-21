@@ -491,7 +491,7 @@ OWNERS = {
     "freeride/software-architecture": "antigravity",
     "homebrew-tap": "antigravity",
     "infra-cost-radar": "antigravity",
-    "must-read-papers": "antigravity",
+    "papers-i-must-read": "antigravity",
     "pg-orm-boundary-lab": "antigravity",
     "session-checkpoints": "antigravity",
     "toy-project/erp-toy": "antigravity",

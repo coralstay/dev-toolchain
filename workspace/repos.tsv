@@ -39,7 +39,7 @@ freeride/networking	git@github.com:coralstay/networking.git	antigravity
 freeride/software-architecture	git@github.com:coralstay/software-architecture.git	antigravity
 homebrew-tap	git@github.com:coralstay/homebrew-tap.git	antigravity
 infra-cost-radar	git@github.com:coralstay/infra-cost-radar.git	antigravity
-must-read-papers	git@github.com:coralstay/must-read-papers.git	antigravity
+papers-i-must-read	git@github.com:coralstay/papers-i-must-read.git	antigravity
 pg-orm-boundary-lab	git@github.com:coralstay/pg-orm-boundary-lab.git	antigravity
 session-checkpoints	git@github.com:coralstay/session-checkpoints.git	antigravity
 toy-project/erp-toy	git@github.com:coralstay/erp-toy.git	antigravity
