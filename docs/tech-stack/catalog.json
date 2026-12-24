@@ -1,0 +1,324 @@
+{
+  "schema_version": 1,
+  "repo": "dev-toolchain",
+  "license": "AGPL-3.0-only",
+  "created_date": "2026-12-24",
+  "updated_date": "2026-12-24",
+  "overview_title": "dev-toolchain 기술 스택 · 공식 문서 · 표준·오픈소스 추적 허브",
+  "overview_description": "dev-toolchain의 POSIX sh 부트스트랩 설치·제거기, Python 3.9+ 워크스페이스·소유권·도구 감사 CLI, asdf·Homebrew 단일 정본, ShellSpec·실기기 macOS-15 E2E 검증 전 기술 스택 추적 지도",
+  "related_docs": [
+    {
+      "label": "명령줄 계약 · 가이드 (docs/GUIDE.md)",
+      "path": "../GUIDE.md"
+    },
+    {
+      "label": "아키텍처 (docs/architecture.md)",
+      "path": "../architecture.md"
+    },
+    {
+      "label": "보안 · 신뢰 경계 (docs/download-points-inventory.md)",
+      "path": "../download-points-inventory.md"
+    },
+    {
+      "label": "표준 검증 리포트 (VERIFICATION.md)",
+      "path": "../docsync/VERIFICATION.md"
+    }
+  ],
+  "domains": [
+    {
+      "id": "01-posix-bootstrap-and-python-cli",
+      "filename": "01-posix-bootstrap-and-python-cli.md",
+      "title": "01. POSIX sh 부트스트랩 · Python CLI · asdf · Homebrew 단일 정본",
+      "summary": "POSIX sh 설치/제거 스크립트(install.sh/uninstall.sh), Python 3.9+ workspace/tools_audit/pr/formal CLI, asdf .tool-versions, Homebrew 및 workspace/*.tsv 정본"
+    },
+    {
+      "id": "02-testing-ci-and-governance",
+      "filename": "02-testing-ci-and-governance.md",
+      "title": "02. ShellSpec · 품질 스위트 · macOS-15 E2E CI · 문서 일관성",
+      "summary": "ShellSpec BDD 셸 테스트, Python unittest·속성/변이 스위트·Ruff, GitHub Actions macOS-15 ARM64/Intel 실기기 E2E, docsync v2·source-header 계층"
+    }
+  ],
+  "technologies": [
+    {
+      "id": "posix-sh-bootstrap",
+      "domain": "01-posix-bootstrap-and-python-cli",
+      "name": "POSIX sh Bootstrap Installer & Uninstaller",
+      "version": "POSIX.1-2024 · Google Shell Style Guide",
+      "category": "원격 진입점 · 셸 부트스트랩",
+      "role": "원격 curl | sh 첫 진입점(install.sh)과 안전한 prior-state 역순 제거(uninstall.sh)를 이식성 높은 POSIX sh로 구현",
+      "official_doc_root": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+      "source_kind": "standard",
+      "used_in": [
+        {
+          "path": "install.sh",
+          "note": "원격 1회 실행 부트스트랩 진입점"
+        },
+        {
+          "path": "uninstall.sh",
+          "note": "prior-state 안전장치 기반 비파괴 제거기"
+        },
+        {
+          "path": "scripts/lib.sh",
+          "note": "공용 경로·환경 변수·셸 감지 헬퍼"
+        },
+        {
+          "path": "docs/posix-sh-vs-bash-research.md",
+          "note": "POSIX sh 유지 결정(decision-19) 조사 원자료"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "POSIX Shell Command Language",
+          "url": "https://pubs.opengroup.org/onlinepubs/9799919799/utilities/V3_chap02.html",
+          "principle": "bash/zsh 종속 확장 없이 기본 /bin/sh에서 안전하게 동작"
+        }
+      ],
+      "oss_traces": []
+    },
+    {
+      "id": "python-stdlib-workspace-cli",
+      "domain": "01-posix-bootstrap-and-python-cli",
+      "name": "Python 3.9+ Standard Library CLI (workspace · audit · pr · formal)",
+      "version": "Python 3.9+ (외부 의존성 0개)",
+      "category": "워크스페이스 정본 관리 CLI",
+      "role": "저장소 소유권 조회(workspace owner), 도구 드리프트 감사(tools_audit.py), PR·정형 검증 보조를 Python 표준 라이브러리로 구현",
+      "official_doc_root": "https://docs.python.org/3/library/index.html",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/python/cpython",
+      "oss_ref": "v3.12.8",
+      "used_in": [
+        {
+          "path": "scripts/workspace.py",
+          "note": "repos.tsv 기반 소유권 조회·동기화 CLI"
+        },
+        {
+          "path": "scripts/tools_audit.py",
+          "note": "tools.tsv 대 ~/githubs/bin 드리프트 감사기"
+        },
+        {
+          "path": "scripts/pr.py",
+          "note": "PR 워크플로 보조 명령"
+        },
+        {
+          "path": "scripts/formal.py",
+          "note": "정형 검증 보조 스크립트"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "Python Standard Library",
+          "url": "https://docs.python.org/3/library/index.html",
+          "principle": "macOS 기본 Python 3.9에서 설치 직후 즉시 실행되는 워크스페이스 제어 도구"
+        }
+      ],
+      "oss_traces": []
+    },
+    {
+      "id": "asdf-runtime-manager",
+      "domain": "01-posix-bootstrap-and-python-cli",
+      "name": "asdf Runtime Version Manager & .tool-versions",
+      "version": "asdf · .tool-versions SSOT",
+      "category": "다언어 런타임 버전 고정",
+      "role": "node·java·python·rustc·go 등 다언어 런타임과 shim 우선순위를 .tool-versions 단일 정본으로 고정",
+      "official_doc_root": "https://asdf-vm.com/guide/getting-started.html",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/asdf-vm/asdf",
+      "oss_ref": "v0.16.0",
+      "used_in": [
+        {
+          "path": ".tool-versions",
+          "note": "워크스페이스 전역 언어 런타임 고정 정본"
+        },
+        {
+          "path": "scripts/install/01_bootstrap_asdf.sh",
+          "note": "asdf 부트스트랩 설치 단계"
+        },
+        {
+          "path": "scripts/install/02_install_plugins.sh",
+          "note": "언어 플러그인 등록 단계"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "asdf .tool-versions & Shims",
+          "url": "https://asdf-vm.com/manage/configuration.html",
+          "principle": "로그인 셸 PATH에서 .asdf/shims 우선 해석으로 프로젝트별 런타임 일관성 유지"
+        }
+      ],
+      "oss_traces": [
+        {
+          "label": "asdf-vm/asdf v0.16.0 태그",
+          "url": "https://github.com/asdf-vm/asdf/releases/tag/v0.16.0",
+          "note": "asdf 런타임 관리자 기준 릴리스"
+        }
+      ]
+    },
+    {
+      "id": "homebrew-workspace-tsv",
+      "domain": "01-posix-bootstrap-and-python-cli",
+      "name": "Homebrew & Workspace TSV Single Source of Truth",
+      "version": "Homebrew (macOS) · repos.tsv · tools.tsv",
+      "category": "시스템 패키지 · 저장소/도구 정본",
+      "role": "macOS 시스템 의존성 설치와 44개 저장소 담당 표(repos.tsv)·통합 CLI 도구 목록(tools.tsv) 단일 정본 유지",
+      "official_doc_root": "https://docs.brew.sh/",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/Homebrew/brew",
+      "oss_ref": "4.4.15",
+      "used_in": [
+        {
+          "path": "workspace/repos.tsv",
+          "note": "44개 저장소 경로·원격 URL·담당 에이전트 단일 정본"
+        },
+        {
+          "path": "workspace/tools.tsv",
+          "note": "~/githubs/bin 통합 CLI 목록 정본"
+        },
+        {
+          "path": "scripts/install/03_install_system_deps.sh",
+          "note": "Homebrew 시스템 의존성 설치 단계"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "Homebrew Documentation",
+          "url": "https://docs.brew.sh/",
+          "principle": "macOS arm64/Intel 환경의 표준 시스템 패키지 공급"
+        }
+      ],
+      "oss_traces": []
+    },
+    {
+      "id": "shellspec-bdd",
+      "domain": "02-testing-ci-and-governance",
+      "name": "ShellSpec (POSIX Shell BDD Test Framework)",
+      "version": "ShellSpec (.shellspec · spec/)",
+      "category": "셸 스크립트 BDD 테스트",
+      "role": "모킹·드라이런 기반 ShellSpec 스위트로 install.sh/uninstall.sh 분기와 오류 복구 동작을 오프라인 검증",
+      "official_doc_root": "https://shellspec.info/",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/shellspec/shellspec",
+      "oss_ref": "0.28.1",
+      "used_in": [
+        {
+          "path": ".shellspec",
+          "note": "ShellSpec 테스트 러너 구성 파일"
+        },
+        {
+          "path": "spec",
+          "note": "POSIX sh 설치·제거 BDD 스펙 스위트"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "ShellSpec Documentation",
+          "url": "https://shellspec.info/",
+          "principle": "POSIX sh 호환 단위·행위 테스트로 셸 스크립트 회귀 차단"
+        }
+      ],
+      "oss_traces": [
+        {
+          "label": "shellspec/shellspec 0.28.1 태그",
+          "url": "https://github.com/shellspec/shellspec/releases/tag/0.28.1",
+          "note": "ShellSpec 기준 릴리스"
+        }
+      ]
+    },
+    {
+      "id": "python-quality-suites-ruff",
+      "domain": "02-testing-ci-and-governance",
+      "name": "Python unittest · Quality Suites · Ruff",
+      "version": "unittest · mutation/stateful/fitness · Ruff",
+      "category": "품질 · 변이 · 정적 린트",
+      "role": "Python CLI 모듈의 적합성·변이·상태 전이 품질 스위트와 Ruff 정적 규칙 검증",
+      "official_doc_root": "https://docs.astral.sh/ruff/",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/astral-sh/ruff",
+      "oss_ref": "0.14.10",
+      "used_in": [
+        {
+          "path": "tests/test_advanced_quality.py",
+          "note": "적합성·변이·상태 전이 고급 품질 스위트"
+        },
+        {
+          "path": "tests/test_formal.py",
+          "note": "정형 검증 보조 모듈 테스트"
+        },
+        {
+          "path": "ruff.toml",
+          "note": "Ruff 린터 설정"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "Python unittest & Ruff",
+          "url": "https://docs.python.org/3/library/unittest.html",
+          "principle": "표준 라이브러리 테스트 스위트와 정적 린트 병행"
+        }
+      ],
+      "oss_traces": []
+    },
+    {
+      "id": "github-actions-macos-e2e",
+      "domain": "02-testing-ci-and-governance",
+      "name": "GitHub Actions (macOS-15 ARM64/Intel E2E & Hardcoded-Path Lint)",
+      "version": "macos-15 & macos-15-intel · ubuntu-latest",
+      "category": "실기기 종단 통합 검증",
+      "role": "실제 macOS arm64·Intel 러너에서 전체 설치→shim 검증→제거 사이클과 하드코딩 경로 린트를 자동 실행",
+      "official_doc_root": "https://docs.github.com/en/actions",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/actions/checkout",
+      "oss_ref": "v4.2.2",
+      "workflow_actions": [
+        "actions/checkout"
+      ],
+      "used_in": [
+        {
+          "path": ".github/workflows/e2e-verify.yml",
+          "note": "hardcoded-paths 린트 및 macOS-15 arm64/Intel 전체 설치·제거 E2E"
+        },
+        {
+          "path": "docs/hardcoded-paths-patterns.md",
+          "note": "경로 하드코딩 회귀 5건 감사 기록"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "GitHub-Hosted macOS Runners",
+          "url": "https://docs.github.com/en/actions/reference/runners/github-hosted-runners",
+          "principle": "클린 임시 macOS 가상 머신에서 실제 Homebrew·asdf 설치 사이클 실증"
+        }
+      ],
+      "oss_traces": []
+    },
+    {
+      "id": "docsync-source-header",
+      "domain": "02-testing-ci-and-governance",
+      "name": "docsync v2 & source-header",
+      "version": "docsync v2 · source-header",
+      "category": "문서 일관성 · 4절 주석 정적 린트",
+      "role": "cli_engine 문서 매트릭스(max_readme_lines=210) 및 소스·문서 4절 주석 정합성 검증",
+      "official_doc_root": "https://github.com/coralstay/docsync",
+      "source_kind": "open_source",
+      "oss_repo": "https://github.com/coralstay/docsync",
+      "oss_ref": "72af3e40225236dafcda09ea668db8650ca8585f",
+      "used_in": [
+        {
+          "path": ".docsync.json",
+          "note": "cli_engine 문서 매트릭스 및 포맷 검증 설정"
+        },
+        {
+          "path": ".source-header.json",
+          "note": "4절 주석 헤더 검사 설정"
+        }
+      ],
+      "official_doc_topics": [
+        {
+          "topic": "docsync v2 Documentation Matrix",
+          "url": "https://github.com/coralstay/docsync",
+          "principle": "아키텍처·가이드·보안·검증 리포트 연결 무결성 유지"
+        }
+      ],
+      "oss_traces": []
+    }
+  ]
+}
