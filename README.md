@@ -3,7 +3,7 @@
 - **소개**: macOS 환경에서 단일 `.tool-versions` 규격으로 언어 런타임(`asdf`), 오픈소스 도구(`@oss`), `~/githubs` 저장소 배치·심볼릭 링크·도구 설치·런타임 드리프트를 통합 관리하는 명령줄 도구입니다.
 - **실측 · 특징**: 글로벌 `.tool-versions` 단일 정본(언어·동반 도구 8종, 오픈소스 46종)과 `workspace/*.tsv`(저장소 39개, 심볼릭 링크 122개, 도구 65개)를 관리하며, POSIX sh 원격 진입점과 표준 라이브러리 전용 Python 3.9+ 제어 엔진으로 동작합니다. macOS 전용 개인 도구체인으로 Linux·Windows는 미지원입니다.
 - **설치 · CLI**: 원격 `curl | sh` 부트스트랩 또는 `~/githubs/bin/dev-toolchain` (`status` · `current` · `project` · `sync` · `workspace` · `runtime` · `pr`) 및 `dev-toolchain-uninstall` · 전체 명령 계약은 [상세 가이드](docs/GUIDE.md) 참고
-- **설계 · 운영 문서**: [아키텍처](docs/architecture.md) · [명령줄 계약 · 가이드](docs/GUIDE.md) · [보안 · 신뢰 경계](docs/download-points-inventory.md) · [지속적 통합 검증 워크플로](.github/workflows/e2e-verify.yml) · [전체 문서](docs/)
+- **설계 · 운영 문서**: [아키텍처](docs/architecture.md) · [명령줄 계약 · 가이드](docs/GUIDE.md) · [보안 · 신뢰 경계](docs/download-points-inventory.md) · [지속적 통합 검증 워크플로](.github/workflows/e2e-verify.yml) · [전체 문서](docs/) · [기술 스택 8종 추적 허브](docs/tech-stack/README.md)
 - **실측 · 근거**: [실측 리포트](docs/docsync/VERIFICATION.md) · [다운로드 무결성 조사](docs/download-integrity-techniques.md) · [백로그 · 의사결정](backlog/readme.md)
 
 ---
@@ -100,6 +100,7 @@ dev-toolchain runtime check --runtime python --verify-exec
 | [docs/posix-sh-vs-bash-research.md](docs/posix-sh-vs-bash-research.md) | 설계 조사 | POSIX sh 유지 결정(`decision-19`) 및 SonarCloud `S7688` 조사 원자료 |
 | [docs/shell-style-guide.md](docs/shell-style-guide.md) | 스타일 규격 | Google Shell Style Guide 기반 POSIX sh 스타일 규칙 (CC BY 3.0 2차 저작물) |
 | [backlog/readme.md](backlog/readme.md) | 작업 이력 | 로컬 전용 `Backlog.md` 태스크·의사결정·마일스톤 구조 안내 |
+| [docs/tech-stack/README.md](docs/tech-stack/README.md) | 기술 스택 추적 허브 | 8종 기술 스택·공식 문서·표준/오픈소스 추적 지도 |
 
 ---
 
