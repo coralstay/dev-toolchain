@@ -71,3 +71,15 @@ status: accepted
 - `coralstay-software-factory/components/claude-code-agile-hooks`
 - `coralstay-software-factory/components/coding-agent-git-commit-tool`
 - `troubleshooting`
+
+## 2026-12-26 유저 담당 조정: 훅 · 백로그 연동 8개 저장소를 `claude` 담당으로 환원
+
+Claude Code 훅(`claude-code-agile-hooks`)과 `backlog/config.yml` 기반으로 동작하며 서로 연결된 아래 8개 저장소의 담당 열(`workspace/repos.tsv`)을 `antigravity` → `claude`로 환원했다(`.github-profile` · `dev-tools/ebpf-wire-to-code-tracer` · `freeride/*`는 `antigravity` 유지):
+- `coralstay-software-factory`
+- `coralstay-software-factory/components/agent-orchestrator`
+- `coralstay-software-factory/components/claude-code-agile-hooks`
+- `coralstay-software-factory/components/coding-agent-git-commit-tool`
+- `dev-tools/dev-toolchain`
+- `dev-tools/source-header`
+- `troubleshooting`
+- `upkeep`
