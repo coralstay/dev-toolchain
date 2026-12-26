@@ -10,12 +10,12 @@
 bin	git@github.com:coralstay/bin.git	antigravity
 canary-rollout-lab	git@github.com:coralstay/canary-rollout-lab.git	antigravity
 cli-showcase	git@github.com:coralstay/cli-showcase.git	antigravity
-coralstay-software-factory	git@github.com:coralstay/coralstay-software-factory.git	antigravity
-coralstay-software-factory/components/agent-orchestrator	git@github.com:coralstay/agent-orchestrator.git	antigravity
-coralstay-software-factory/components/claude-code-agile-hooks	git@github.com:coralstay/claude-code-agile-hooks.git	antigravity
-coralstay-software-factory/components/coding-agent-git-commit-tool	git@github.com:coralstay/coding-agent-git-commit-tool.git	antigravity
+coralstay-software-factory	git@github.com:coralstay/coralstay-software-factory.git	claude
+coralstay-software-factory/components/agent-orchestrator	git@github.com:coralstay/agent-orchestrator.git	claude
+coralstay-software-factory/components/claude-code-agile-hooks	git@github.com:coralstay/claude-code-agile-hooks.git	claude
+coralstay-software-factory/components/coding-agent-git-commit-tool	git@github.com:coralstay/coding-agent-git-commit-tool.git	claude
 dev-tools/central-docs-collector	git@github.com:coralstay/central-docs-collector.git	antigravity
-dev-tools/dev-toolchain	git@github.com:coralstay/dev-toolchain.git	antigravity
+dev-tools/dev-toolchain	git@github.com:coralstay/dev-toolchain.git	claude
 dev-tools/ebpf-wire-to-code-tracer	git@github.com:coralstay/ebpf-wire-to-code-tracer.git	antigravity
 dev-tools/engineering-baselines	git@github.com:coralstay/engineering-baselines.git	antigravity
 dev-tools/engineering-standards	git@github.com:coralstay/engineering-standards.git	antigravity
@@ -24,7 +24,7 @@ dev-tools/omnivim	git@github.com:coralstay/omnivim.git	antigravity
 dev-tools/refactoring-domain	git@github.com:coralstay/refactoring-domain.git	antigravity
 dev-tools/refactoring-mechanical	git@github.com:coralstay/refactoring-mechanical.git	antigravity
 dev-tools/requirements-engineering	git@github.com:coralstay/requirements-engineering.git	antigravity
-dev-tools/source-header	git@github.com:coralstay/source-header.git	antigravity
+dev-tools/source-header	git@github.com:coralstay/source-header.git	claude
 docsync	git@github.com:coralstay/docsync.git	antigravity
 enclave-ssh-queue	git@github.com:coralstay/enclave-ssh-queue.git	antigravity
 freeride	git@github.com:coralstay/freeride.git	antigravity
@@ -47,6 +47,6 @@ toy-project/pdf-flow-markdown	git@github.com:coralstay/pdf-flow-markdown.git	ant
 toy-project/pdf-flow-server	git@github.com:coralstay/pdf-flow-server.git	antigravity
 toy-project/react-next-spring-postgresql-terraform-aws	git@github.com:coralstay/react-next-spring-postgresql-terraform-aws.git	claude
 toy-project/settlebook	git@github.com:coralstay/settlebook.git	antigravity
-troubleshooting	git@github.com:coralstay/troubleshooting.git	antigravity
-upkeep	git@github.com:coralstay/upkeep.git	antigravity
+troubleshooting	git@github.com:coralstay/troubleshooting.git	claude
+upkeep	git@github.com:coralstay/upkeep.git	claude
 workspace-audit	git@github.com:coralstay/workspace-audit.git	antigravity

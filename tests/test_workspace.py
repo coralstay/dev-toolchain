@@ -6,7 +6,7 @@
 # status: draft
 # task: TASK-176
 # created_date: '2026-11-17'
-# updated_date: '2026-12-21'
+# updated_date: '2026-12-26'
 # ---
 # [왜] workspace 명령은 링크를 만들고 목록 파일을 다시 쓰는 등 머신 상태를 바꿔, 규칙이 바뀔 때 실제 홈을 망가뜨리지 않는지 기계로 지켜야 한다(TASK-176 · 179).
 #   pytest 가 없는 시스템 Python 3.9~3.14 환경에서도 stdlib unittest 만으로 66개 케이스가 누락 없이 실행되어야 한다(dev-toolchain decision-26).
@@ -456,18 +456,18 @@ def _tools_extra(t):
 
 
 # TASK-179: 저장소별 에이전트 담당(repos.tsv 3번째 열)과 workspace owner
-# 유저 결정(2026-11-22, 2026-12-10 대문·공통 규칙 4종 조정, 2026-12-17 claude 5종 이관)의 분담표. 커밋된 workspace/repos.tsv 가 이 표와 같아야 한다.
+# 유저 결정(2026-11-22, 2026-12-10 대문·공통 규칙 4종 조정, 2026-12-17 claude 5종 이관, 2026-12-26 훅·백로그 연동 8종 claude 환원)의 분담표. 커밋된 workspace/repos.tsv 가 이 표와 같아야 한다.
 OWNERS = {
     ".github-profile": "antigravity",
     "bin": "antigravity",
     "canary-rollout-lab": "antigravity",
     "cli-showcase": "antigravity",
-    "coralstay-software-factory": "antigravity",
-    "coralstay-software-factory/components/agent-orchestrator": "antigravity",
-    "coralstay-software-factory/components/claude-code-agile-hooks": "antigravity",
-    "coralstay-software-factory/components/coding-agent-git-commit-tool": "antigravity",
+    "coralstay-software-factory": "claude",
+    "coralstay-software-factory/components/agent-orchestrator": "claude",
+    "coralstay-software-factory/components/claude-code-agile-hooks": "claude",
+    "coralstay-software-factory/components/coding-agent-git-commit-tool": "claude",
     "dev-tools/central-docs-collector": "antigravity",
-    "dev-tools/dev-toolchain": "antigravity",
+    "dev-tools/dev-toolchain": "claude",
     "dev-tools/ebpf-wire-to-code-tracer": "antigravity",
     "dev-tools/engineering-baselines": "antigravity",
     "dev-tools/engineering-standards": "antigravity",
@@ -476,7 +476,7 @@ OWNERS = {
     "dev-tools/refactoring-domain": "antigravity",
     "dev-tools/refactoring-mechanical": "antigravity",
     "dev-tools/requirements-engineering": "antigravity",
-    "dev-tools/source-header": "antigravity",
+    "dev-tools/source-header": "claude",
     "docsync": "antigravity",
     "enclave-ssh-queue": "antigravity",
     "freeride": "antigravity",
@@ -499,8 +499,8 @@ OWNERS = {
     "toy-project/pdf-flow-server": "antigravity",
     "toy-project/react-next-spring-postgresql-terraform-aws": "claude",
     "toy-project/settlebook": "antigravity",
-    "troubleshooting": "antigravity",
-    "upkeep": "antigravity",
+    "troubleshooting": "claude",
+    "upkeep": "claude",
     "workspace-audit": "antigravity",
 }
 
